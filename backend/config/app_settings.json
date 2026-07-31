@@ -1,0 +1,40 @@
+{
+  "app_name": "Vantage Backend",
+  "app_version": "0.1.0",
+  "environment": "development",
+  "debug": false,
+  "app_logger": {
+    "enabled": true,
+    "output": "database"
+  },
+  "cors_origins": [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+  ],
+  "jwt_algorithm": "HS256",
+  "access_token_expire_minutes": 30,
+  "refresh_token_expire_days": 7,
+  "refresh_token_max_lifetime_days": 30,
+  "refresh_token_absolute_limit": 5,
+  "agent_max_iters": 8,
+  "agent_http_timeout": 60.0,
+  "rag_vector_dim": 1536,
+  "prefect_api_version": null,
+  "prefect_api_timeout_seconds": 30,
+  "prefect_flow_entrypoint": "prefect_flows/http_ingest.py:trigger_ingestion_flow",
+  "graph_llm_max_chars_per_window": 3500,
+  "graph_entity_types": [
+    "PERSON",
+    "ORG",
+    "LOCATION",
+    "DATE",
+    "PRODUCT",
+    "EVENT",
+    "CONCEPT"
+  ],
+  "graph_relation_types": [],
+  "graph_fuzz_threshold": 90,
+  "graph_cosine_threshold": 0.92,
+  "mlflow_enabled": true,
+  "mlflow_autopilot_max_concurrency": 4
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Config & Settings: gear (hub + 8 spokes). Mirrors the inline navIcon
+       snippet in SidebarNav.svelte, which is what the sidebar renders. -->
+  <circle cx="12" cy="12" r="3.4" stroke="#64748b" stroke-width="1.6" />
+  <path
+    d="M12 2.6v2.7M12 18.7v2.7M21.4 12h-2.7M5.3 12H2.6M18.65 5.35l-1.9 1.9M7.25 16.75l-1.9 1.9M5.35 5.35l1.9 1.9M16.75 16.75l1.9 1.9"
+    stroke="#64748b"
+    stroke-width="1.6"
+    stroke-linecap="round"
+  />
+</svg>

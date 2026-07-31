@@ -1,0 +1,150 @@
+# Distributable stack. `docker compose -f docker-compose.yml up` runs the
+# self-contained app image against stock db/neo4j/minio images (the app
+# provisions the database schema on startup via scripts/start.sh).
+#
+# Requires a .env: copy env_example to .env and set the credentials
+# (usernames/passwords) before the first boot. Compose auto-reads .env and
+# interpolates ${VAR}; credentials have NO built-in default here, so a missing
+# or empty one aborts startup with a message naming the variable. Non-credential
+# settings (db names, ports, URLs) keep sensible defaults, so .env only needs
+# the credentials filled in. Shell-exported variables work too.
+#
+# Local development overrides this via docker-compose.override.yml (loaded
+# automatically): bind-mounts the working tree and idles the app container so
+# services are driven by hand / scripts/init.sh. To exercise the distributable
+# path locally, pass -f docker-compose.yml explicitly to skip the override.
+#
+# Only the app image is custom — `docker compose build` produces it; push it to
+# a registry and downstream users pull the same tag (override VANTAGE_APP_IMAGE).
+#
+# NOTE: `docker compose build` only builds for the host's architecture. Pushing
+# that single-arch image makes hosts of the other architecture (e.g. amd64
+# Windows/Intel pulling an arm64 image built on Apple Silicon) fail with "no
+# matching manifest for linux/amd64". To publish the DISTRIBUTABLE image, build
+# a multi-arch manifest instead: scripts/build-image.sh (buildx amd64 + arm64).
+
+services: 
+  db:
+    image: paradedb/paradedb:pg18
+    container_name: db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vantage_app}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env (copy env_example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy env_example)}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/18/docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB:-vantage_app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 1m
+
+  neo4j:
+    image: neo4j:5
+    container_name: neo4j
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:?set NEO4J_USER in .env (copy env_example)}/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env (copy env_example)}
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 1m
+
+  minio:
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    container_name: minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env (copy env_example)}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env (copy env_example)}
+    command: ["server", "/data", "--console-address", ":9001"]
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 1m
+
+  app:
+    build:
+      context: .
+      dockerfile: dockerfile
+    image: ${VANTAGE_APP_IMAGE:-vantage/app:local}
+    container_name: app
+    environment:
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-vantage_app}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env (copy env_example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy env_example)}
+      MLFLOW_DB: ${MLFLOW_DB:-vantage_mlflow}
+      MLFLOW_USER: ${MLFLOW_USER:?set MLFLOW_USER in .env (copy env_example)}
+      MLFLOW_PASSWORD: ${MLFLOW_PASSWORD:?set MLFLOW_PASSWORD in .env (copy env_example)}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://localhost:5000}
+      PREFECT_DB: ${PREFECT_DB:-vantage_prefect}
+      PREFECT_USER: ${PREFECT_USER:?set PREFECT_USER in .env (copy env_example)}
+      PREFECT_PASSWORD: ${PREFECT_PASSWORD:?set PREFECT_PASSWORD in .env (copy env_example)}
+      PREFECT_API_URL: ${PREFECT_API_URL:-http://localhost:4200/api}
+      INGESTION_API_BASE_URL: ${INGESTION_API_BASE_URL:-http://localhost:8000}
+      NEO4J_USER: ${NEO4J_USER:?set NEO4J_USER in .env (copy env_example)}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env (copy env_example)}
+      NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
+      MINIO_ARTIFACTS_BUCKET: ${MINIO_ARTIFACTS_BUCKET:-vantage-artifacts}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/}
+      INITIAL_STATE_URL: ${INITIAL_STATE_URL:-http://localhost:8000/system/state}
+      POSTGRES_HOST: db
+      NEO4J_URI: bolt://neo4j:7687
+      MINIO_ENDPOINT_URL: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env (copy env_example)}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env (copy env_example)}
+      MLFLOW_ARTIFACT_ROOT: /data/mlflow/artifacts
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg://${MLFLOW_USER:?}:${MLFLOW_PASSWORD:?}@db:5432/${MLFLOW_DB:-vantage_mlflow}
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://${PREFECT_USER:?}:${PREFECT_PASSWORD:?}@db:5432/${PREFECT_DB:-vantage_prefect}
+      BACKEND_API_URL: http://localhost:8000
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SECRETS_VAULT_FILEPATH: /data/vault/secrets.yml.enc
+      MASTER_KEY_FILEPATH: /data/vault/master.key
+    depends_on:
+      db:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - vault_data:/data/vault
+      - mlflow_data:/data/mlflow
+      - ${LOCAL_INGEST_DIR:-./ingest}:/data/ingest:ro
+    ports:
+      - "5173:5173"   # frontend (browser-facing SvelteKit server)
+      - "8000:8000"   # FastAPI backend
+      - "127.0.0.1:4200:4200"   # Prefect server/UI
+      - "127.0.0.1:5000:5000"   # MLflow tracking server
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
+  minio_data:
+  vault_data:
+  mlflow_data:

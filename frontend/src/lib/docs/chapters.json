@@ -1,0 +1,1073 @@
+{
+  "title": "Vantage Documentation",
+  "tagline": "Guide to the Vantage enterprise console.",
+  "groups": ["Getting Started", "Build", "Operate", "Administer"],
+  "chapters": [
+    {
+      "id": "getting-started",
+      "title": "Getting Started",
+      "group": "Getting Started",
+      "status": "complete",
+      "summary": "What Vantage is, the order things are built in, and how to find your way around the console.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Welcome to Vantage",
+          "summary": "An enterprise platform for building agents that answer from your own content — and for proving they answer well.",
+          "body": [
+            "Vantage assembles four things into a working agent. Knowledge is your content, connected and indexed. AI Providers are the models that read and write. Agent Builder wires them together on a canvas. The Optimizer tells you whether the result is any good.",
+            "They are built in that order, and each step is short once the one before it is done. Connect a system and register a data source, run a pipeline to index it, register a model, then assemble the agent and try it in the Playground.",
+            "The one rule worth carrying into all of it: what an agent can retrieve is decided by the pipeline kind you indexed with and the retriever you wired, and what any given person sees is narrowed further by their clearance and collection grants."
+          ],
+          "points": [
+            "Knowledge → Pipelines → AI Providers → Agent Builder → Playground is the shortest path from nothing to a working agent.",
+            "The Optimizer closes the loop afterwards: observe real turns, test a change against an eval set, deploy the winner.",
+            "The console has three regions: the top bar (brand, alerts, account), the left rail (navigation and Create), and the page itself."
+          ]
+        },
+        {
+          "id": "navigation",
+          "title": "Finding your way",
+          "summary": "How the console is laid out and how to move between areas.",
+          "points": [
+            "The left rail groups features under section dividers, with the active page highlighted. What appears there depends on your role.",
+            "Create (top of the rail) jumps straight to making a data connector, data source, pipeline, skill, agent, or experiment.",
+            "Documentation (bottom of the rail) opens this guide at the chapter for the page you are on.",
+            "The bell shows system messages — threshold breaches and failed pipeline runs; the account cluster holds preferences and sign-out."
+          ]
+        },
+        {
+          "id": "roles",
+          "title": "Roles & access",
+          "summary": "Your role decides which pages you see; your groups decide which content your agents can retrieve.",
+          "body": [
+            "Four roles ship with the platform — Admin, ML Engineer, Data Engineer, and Consumer, in descending order of privilege — and each exposes a different rail. A Data Engineer lands on knowledge and pipelines; an ML Engineer on experiments; a Consumer on chat alone.",
+            "Roles are granted through security groups, never directly to a user, and they are only half the picture. The other half is content governance: a user's classification level and collection grants, also inherited from their groups, decide which documents any agent may answer them from. See Users & Security for how the two combine."
+          ],
+          "points": [
+            "Role gates the console. Clearance and collections gate the content — they are independent.",
+            "A user in no groups can sign in but has no clearance and no collections, so retrieval returns nothing.",
+            "Consumers reach only the workspaces their groups link to; admin surfaces such as the Playground show every workspace."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "group": "Getting Started",
+      "activeIds": ["dashboard"],
+      "status": "complete",
+      "summary": "Where each role lands: a read on system health and throughput, with shortcuts into the work that role does.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Dashboard overview",
+          "summary": "Four dashboards, one per role, each tuned to what that role needs first.",
+          "body": [
+            "Signing in drops you on the dashboard for your role rather than a shared home page. The admin and ML engineer views open on a KPI strip covering a recent window — active agents, tokens in and out, average latency, and failed pipeline runs — followed by all-time corpus and directory totals: documents, chunks, collections, users and groups.",
+            "The data engineer view leads with ingestion instead: quick actions, recent pipeline runs and their outcomes, throughput stats, and the providers doing the most work. The consumer view is not a dashboard at all — it is the chat surface, listing the agents that user's groups grant them.",
+            "Treat it as a health check rather than an analysis tool. Failed runs point at Pipelines, latency or token surprises at the Optimizer."
+          ],
+          "points": [
+            "KPI counts are windowed (the header states the window); corpus and directory totals are all-time.",
+            "Failed runs is the tile worth reading first — it links the same runs the Pipelines page traces per document.",
+            "Numbers here come from tracked turns, so a workspace without MLflow observability enabled contributes less than you might expect."
+          ],
+          "screenshots": [
+            {
+              "id": "dashboard-admin",
+              "caption": "The operational dashboard: the KPI strip over the recent window, with corpus and directory totals beneath.",
+              "alt": "The admin dashboard showing the KPI strip and corpus and directory totals."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "title": "Knowledge",
+      "group": "Build",
+      "activeIds": ["knowledge"],
+      "status": "complete",
+      "summary": "Bring your content into Vantage: connect a system once, then register the slices of it your agents should read.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Knowledge overview",
+          "activeIds": ["knowledge"],
+          "summary": "Knowledge is the content agents retrieve from. It is built in two steps — connect, then register — and only becomes searchable once a pipeline runs.",
+          "body": [
+            "Knowledge splits the question \"where does the content come from\" into two objects that change at different rates. A data connector holds the credentials for a system and rarely changes. A data source scopes one slice of that system — a bucket prefix, a folder, a Confluence space, a list of URLs — and you will create many of them against a single connector.",
+            "Neither one indexes anything on its own. A source is inert until a pipeline processes it, and the indexed result is only reachable by an agent once the source is wired onto that agent's canvas alongside a retriever of the matching kind. The full chain is: connector → data source → pipeline → data source + retriever on the agent canvas. Any missing link produces the same symptom — an agent that answers as if the content did not exist.",
+            "So the order of work is fixed, and each step is quick once the one before it is done. Connect the system, register the slice, build the pipeline, then assemble the agent."
+          ],
+          "points": [
+            "Data Connectors hold credentials. Data Sources hold scope. The split means a rotated credential is updated once, not once per source.",
+            "Vantage ships connectors for Amazon S3, Azure Data Lake, Google Cloud Storage, Confluence, Web, and Local Filesystem. Each declares its own credential and scoping fields, and the forms are generated from that declaration — you only ever see the keys the vendor actually needs.",
+            "One data source can feed several agents, and one agent can read several sources. The link is made on the agent canvas, not here.",
+            "Neither the connector nor its vendor can be changed after a source is created against it. Scope and behaviour stay editable.",
+            "Governance travels with the content, not with the source: classification and collection are set on the pipeline, and they decide who can retrieve what — see Classification & collections below."
+          ]
+        },
+        {
+          "id": "dataconnectors",
+          "title": "Data Connectors",
+          "activeIds": ["dataconnectors"],
+          "summary": "A connector is a reusable, credentialed link to a storage or SaaS system — created once, used by every source built on it.",
+          "body": [
+            "The Data Connectors page opens with the supported vendors as a row of tiles; clicking one starts a new connector already set to that vendor. Below it, the table lists what you have configured, with each connector's vendor and configuration summarised — password fields are masked, never shown back to you.",
+            "The create form is driven by the vendor catalogue. Pick the connector type, give it a display name, and fill in the required credentials; anything the vendor treats as optional appears in its own section. The form also previews which location keys you will set later on each data source and which file types the vendor supports, so you can see the shape of the work before committing."
+          ],
+          "points": [
+            "Amazon S3 — access key id and secret access key; region and session token optional.",
+            "Azure Data Lake — account name and account key; tenant id optional.",
+            "Google Cloud Storage — a service account JSON blob; project id optional.",
+            "Confluence — base URL, email, and API token.",
+            "Web — no credentials required; username/password or a bearer token can be supplied for protected sites.",
+            "Local Filesystem — no credentials; a base path (defaulting to /data/ingest) scopes the relative paths its sources use. It reads inside the container, so read the next section before pointing one at a folder.",
+            "Editing a connector keeps its vendor fixed — create a new connector if you need a different one. Leave a password field blank when editing to keep the stored secret; type in it only to replace the secret.",
+            "Credentials are stored encrypted and are only ever decrypted server-side when a run needs them."
+          ],
+          "screenshots": [
+            {
+              "id": "knowledge-connectors-list",
+              "caption": "The Data Connectors page: supported vendor tiles above, configured connectors with masked credentials below.",
+              "alt": "The Data Connectors page: supported vendor tiles above, configured connectors with masked credentials below."
+            }
+          ]
+        },
+        {
+          "id": "localfilesystem",
+          "title": "Local Filesystem & the ingest volume",
+          "summary": "The Local Filesystem connector reads paths inside the Vantage container — which reach your machine only through the mounted ingest directory.",
+          "body": [
+            "This is the connector people get wrong first, and always for the same reason: the path you type is resolved inside the container, not on your laptop. Vantage cannot see your home directory. It sees exactly one host folder, mounted for it by Docker.",
+            "That mount is declared in the compose file as ${LOCAL_INGEST_DIR:-./ingest}:/data/ingest:ro. In words: whatever host directory LOCAL_INGEST_DIR names in your .env is mounted read-only inside the container at /data/ingest. If LOCAL_INGEST_DIR is unset, the folder ./ingest next to the compose file is used instead. So the translation is a straight swap — a file sitting at <LOCAL_INGEST_DIR>/contracts/nda.pdf on the host is /data/ingest/contracts/nda.pdf to Vantage.",
+            "The connector's Base Path field is what bridges the two. It defaults to /data/ingest — the container side of that mount — and a data source's Path is resolved relative to it. Leave the default in place and describe your sources in terms of what is inside the ingest folder."
+          ],
+          "points": [
+            "Set LOCAL_INGEST_DIR in .env to the host folder you want Vantage to read — e.g. LOCAL_INGEST_DIR=/Users/you/vantage-ingest — then recreate the container. A bind mount is fixed when the container starts, so changing the variable takes a docker compose up -d; adding, editing, or removing files inside that folder needs no restart at all.",
+            "Data source Path, relative (recommended): contracts/2024 resolves to /data/ingest/contracts/2024. Everything stays true no matter where the host folder actually lives.",
+            "Data source Path, absolute: an absolute path ignores Base Path entirely and is taken as a container path. /data/ingest/contracts works; a host path like /Users/you/Documents does not exist inside the container and will find nothing.",
+            "The Path may point at a single file rather than a directory — useful when one spreadsheet drives a tabular pipeline.",
+            "The mount is read-only by design. Ingestion reads and hashes your files; it never writes back to them, and nothing Vantage does can modify or delete the originals.",
+            "A path that does not exist is not a crash: the run completes having found nothing, and the fetch step in the run trace says \"Path does not exist\" with the path it tried. That message, showing a path you do not recognise, is the tell-tale of a host-path-for-container-path mix-up.",
+            "Everything else behaves like any other source: Recursive walks sub-directories, the include/exclude file-type filters apply, and the supported types are pdf, docx, xlsx, parquet, txt, md, and csv.",
+            "Good for pilots, demos, and air-gapped installs. Because the folder lives on the machine running the container, it is a poor fit for anything shared or multi-node — use object storage when several people or hosts need the same content."
+          ],
+          "screenshots": [
+            {
+              "id": "knowledge-local-filesystem",
+              "caption": "A Local Filesystem connector with Base Path /data/ingest, and a data source whose relative Path resolves inside the mounted ingest folder.",
+              "alt": "A Local Filesystem connector with Base Path /data/ingest, and a data source whose relative Path resolves inside the mounted ingest folder."
+            }
+          ]
+        },
+        {
+          "id": "datasources",
+          "title": "Data Sources",
+          "activeIds": ["datasources"],
+          "summary": "A source registers one specific slice of a connector's content — and how much of it to walk.",
+          "body": [
+            "Creating a source means picking a connector, naming the source, and answering the vendor's scoping questions. The form groups them: Location is where the content is addressed, Behavior covers how much of it to take, and Optional holds the finer filters. Fields marked required have to be filled; the rest have sensible defaults.",
+            "Scope generously enough to be useful and narrowly enough to stay cheap. Every file inside the scope is fetched and processed on each run, so a whole-bucket source with no prefix is a slow, expensive pipeline that mostly re-hashes documents nobody asks about."
+          ],
+          "points": [
+            "Location keys by vendor: S3 and Google Cloud Storage take a bucket plus an optional prefix; Azure Data Lake takes a filesystem plus an optional path prefix; Local Filesystem takes a path resolved inside the container (see Local Filesystem & the ingest volume); Web takes a list of URLs.",
+            "Confluence is the exception: give it either a space key (the whole space) or an explicit list of page ids — one or the other. Supplying both, or neither, is rejected.",
+            "Recursive decides whether sub-directories are walked; it is off by default, so only the top level is scanned. It is also the one question the New pipeline screen asks, so you can turn it on there without coming back to the source.",
+            "Include and exclude file types narrow what is picked up within the scope. The form lists the file types the vendor supports — for object storage that is typically pdf, docx, xlsx, parquet, txt, md, and csv; Confluence yields html, md, and txt; Web adds pdf to those.",
+            "Web sources have their own crawl controls: max depth, max pages, JavaScript rendering, and include/exclude URL patterns. Set the caps deliberately — an uncapped crawl is the easiest way to ingest far more than you intended.",
+            "The connector behind a source is fixed after creation. Everything else — name, location, filters — stays editable, though changing the scope does not retroactively remove documents already indexed from the old scope.",
+            "The list page shows each source with its connector and the ingestion policies of its pipelines, so you can see at a glance which sources are still unprocessed (\"No ingestions\")."
+          ],
+          "screenshots": [
+            {
+              "id": "knowledge-source-form",
+              "caption": "The data source form: connector and display name, then the Location, Behavior, and Optional sections generated for the chosen vendor.",
+              "alt": "The data source form: connector and display name, then the Location, Behavior, and Optional sections generated for the chosen vendor."
+            }
+          ]
+        },
+        {
+          "id": "governance",
+          "title": "Classification & collections",
+          "summary": "Two independent controls decide who can retrieve a document: its classification level and the collection it belongs to.",
+          "body": [
+            "Both are set on the pipeline that indexes the content, not on the connector or the source — the same source could in principle be indexed twice under different governance. Both are then enforced at retrieval time, in the database, rather than being filtered after the fact by the agent.",
+            "Classification is a level: documents are stamped UNCLASSIFIED, INTERNAL, CONFIDENTIAL, SECRET, or TOP_SECRET, and a user only ever sees documents at or below their own clearance. A user with no clearance recorded is treated as UNCLASSIFIED.",
+            "Collections are a grouping: each pipeline writes its documents into one collection, and collections are granted to groups. A user's reach is the union of the collections granted to the groups they belong to."
+          ],
+          "points": [
+            "Collections fail closed. A user whose groups carry no collection grants retrieves nothing at all — there is deliberately no rule that says \"no grants means everything\". If an agent that should work returns nothing for one user and fine for another, check their group's collection grants first.",
+            "Both filters apply to graph and tabular content too, not just chunks: typed nodes and entity documents carry the same collection and classification scoping.",
+            "Manage collections from the Collection field in the pipeline settings — the same dialog creates, renames, and deletes them — and grant them to groups under Users & Security → Groups.",
+            "Classification and collection take effect from the run that wrote the documents. Changing them on a pipeline governs what the next run writes; re-run the pipeline with the reingest policy if you need existing documents restamped.",
+            "Because the gate is applied during retrieval, the same agent legitimately gives different answers to different people. That is the design, not a bug — but it does mean you should test an agent as a consumer, not only as an admin."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipelines",
+      "title": "Pipelines",
+      "group": "Build",
+      "activeIds": ["pipelines"],
+      "status": "complete",
+      "summary": "Move content from a source into the index, on demand or on a schedule — and see exactly what happened on every run.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Pipelines overview",
+          "summary": "A pipeline tells Vantage how to process one data source: its kind, which providers to use, and what to do with documents it has already seen.",
+          "body": [
+            "A data source says where content lives. A pipeline says what to make of it. Each pipeline has one kind — rag, graph, or tabular — and that kind decides the shape of the index it produces and which retriever can read it later. The relationship is one-to-many: a data source can carry two pipelines, and the pairing that matters is rag + graph, giving you searchable chunks and an entity graph over the very same documents.",
+            "That pairing is meant to be cheap. Both pipelines run in a single pass over the source, and with Share prepared docs set on both, the second one reuses the documents the first already fetched, extracted, and cleaned instead of pulling everything down again — so adding graph to a source that already has rag costs you the entity extraction and nothing else. The flag has to be set on both pipelines; sharing only kicks in when every pipeline on the source agrees.",
+            "Every run starts the same way, whatever the kind: list the files in the source, fetch each one, extract its text, optionally clean it, and register a document with a hash of its content. From there the kinds diverge — rag chunks and embeds, graph extracts entities with an LLM, tabular parses rows into typed nodes. The hash is what makes reruns cheap: a document whose content has not changed is skipped unless you ask for a reingest.",
+            "The Pipelines page lists everything you have configured, grouped by data source. Each group header carries the run summary — last runtime, status, next runtime — with actions to edit the pipelines, edit the schedule, and trigger a run. Expand a group to see the individual pipelines with their kind, ingestion policy, providers, and a summary of their configuration."
+          ],
+          "points": [
+            "Start from + Create new: pick a data source, decide whether listing should be Recursive (walk sub-directories, off by default — only the top level is scanned), then Create & open canvas. No pipeline exists yet at that point; you create them by dropping Pipeline nodes on the canvas and saving.",
+            "One canvas per data source. A source may carry at most two pipelines, and the only permitted pairing is rag + graph — tabular never shares a data source with another kind, and no kind may appear twice.",
+            "The kind is fixed once a pipeline is saved. To change it, delete the pipeline and create a new one — the index it built is discarded with it.",
+            "The order within a run is fixed: rag first, then graph. That is what lets graph pick up the documents rag has just prepared, so the sharing described above only works in that direction.",
+            "A run attempts every pipeline even if one fails. Failures are logged per pipeline and the run as a whole is then marked Failed, so a broken graph pipeline never silently hides a successful rag pass.",
+            "The kind you choose here is the same axis the agent canvas wires up: rag feeds the RAG retriever, graph the Graph retriever, tabular the Tabular retriever. Indexing content without the matching retriever leaves it unused — see Agent Builder → Matching retrievers to your data."
+          ],
+          "screenshots": [
+            {
+              "id": "pipelines-list",
+              "caption": "The Pipelines page: pipelines grouped by data source, with kind and policy chips and the last / next run summary.",
+              "alt": "The Pipelines page: pipelines grouped by data source, with kind and policy chips and the last / next run summary."
+            }
+          ]
+        },
+        {
+          "id": "kinds",
+          "title": "Choosing a pipeline kind",
+          "summary": "rag, graph, and tabular build three different indexes from the same documents — pick by the questions you need answered.",
+          "body": [
+            "The three kinds are not tiers of quality; they are different shapes of index, good at different questions. Most text-heavy sources want rag, optionally with graph alongside it. Spreadsheets and exports want tabular.",
+            "Kinds also differ in cost. A rag pipeline calls an embedding model once per chunk. A graph pipeline calls an LLM over every document to extract entities and relations, which is the most expensive option by a wide margin. A tabular pipeline involves no model at all — it parses files and writes nodes."
+          ],
+          "points": [
+            "rag — splits each document into chunks, embeds them, and stores them for vector and keyword search. This is the default for documents, reports, wikis, and policies: it answers \"what does the material say about …\".",
+            "graph — sends each document through an LLM that extracts the entity types and relation types you name, normalises them, and writes them into the knowledge graph. It answers \"who is X, what are they connected to, where is that stated\", and it pairs naturally with rag on the same source.",
+            "tabular — reads CSV and XLSX files and maps each row to a typed node with a primary key, plus typed edges for the foreign keys you declare. No LLM is involved. It answers record-level questions like \"show order 10248\".",
+            "rag needs an embedding provider. graph needs a completion (LLM) provider. tabular needs neither, though the canvas offers one for consistency.",
+            "Adding graph to a source that already has rag is the common upgrade path: the documents are already prepared, so the second pipeline only pays for extraction."
+          ]
+        },
+        {
+          "id": "canvas",
+          "title": "The pipeline canvas",
+          "summary": "One canvas per data source: drop a Pipeline node, pick its kind, and the components it needs appear wired up.",
+          "body": [
+            "The canvas reads left to right as a dependency chain: the Data source node feeds a Pipeline, the Pipeline hangs off a Policy, the Policy hangs off one or more Providers, and each Provider hosts the sub-component for its kind. Connections run between neighbours in that chain, not everything back to the Pipeline. The Data source node is locked — there is exactly one per canvas and it cannot be moved or removed.",
+            "You rarely have to build the chain by hand. Drop a Pipeline node, open its cog, and pick the kind: the canvas fans out the companions that kind requires — Policy, the right Provider, and the matching sub-component — already wired. From there you only open each node and fill in its settings.",
+            "The palette dims components that do not apply to the kind you are working on, so a Chunker cannot be dropped onto a graph pipeline or a Table Mapper onto a rag one."
+          ],
+          "points": [
+            "Palette: Pipeline (rag · graph · tabular), Policy (skip vs reingest), Provider (llm · embedding), Chunker (rag only), Semantic (graph only), and Table Mapper (tabular only).",
+            "Companion fan-out by kind: rag gets Policy + embedding Provider + Chunker; graph gets Policy + LLM Provider + embedding Provider, with Semantic added once the LLM provider is configured; tabular gets Policy + LLM Provider + Table Mapper.",
+            "Check pipeline before Save — Save stays locked until the check passes with no issues, and it re-locks whenever you edit the canvas afterwards. The check enforces one data source, at least one pipeline, no duplicate kinds, a display name per pipeline, the required provider and sub-component for each kind, valid chunk sizes, at least one table mapping for tabular, and no unwired nodes.",
+            "Removing a Pipeline node deletes that ingestion when you save. The Delete button in the header removes every pipeline for the data source at once; the data source itself stays.",
+            "Save keeps you on the canvas and re-seeds it from what was written, so a second Save does not create duplicates. A save can also come back as a warning — committed, but with something worth reading, most often a share-prepared-docs mismatch between two pipelines.",
+            "If you open a sub-component before it is wired to a Pipeline, a banner says so: the modal cannot tell which pipeline it would be configuring."
+          ],
+          "screenshots": [
+            {
+              "id": "pipelines-canvas",
+              "caption": "The pipeline canvas for one data source: the Data source node feeding a rag Pipeline with its Policy, embedding Provider, and Chunker.",
+              "alt": "The pipeline canvas for one data source: the Data source node feeding a rag Pipeline with its Policy, embedding Provider, and Chunker."
+            }
+          ]
+        },
+        {
+          "id": "components",
+          "title": "Component settings",
+          "summary": "What each node on the canvas configures — from the ingestion policy to chunk sizes, entity types, and table mappings.",
+          "body": [
+            "Every node opens a modal from its cog. The Pipeline node holds the properties that apply to the whole ingestion; the nodes hanging off it configure one stage each."
+          ],
+          "points": [
+            "Pipeline — Type (rag · graph · tabular; fixed after the first save), Display name, Share prepared docs, Clean text, Document classification, and Collection. Classification and collection apply to every kind and govern who can retrieve the content later.",
+            "Share prepared docs — when two pipelines sit on one data source, they reuse each other's prepared documents instead of fetching and extracting twice. Both pipelines must have it set: doc-sharing only kicks in when every pipeline on the source agrees, and saving a mismatch returns a warning.",
+            "Clean text — strips boilerplate, normalises whitespace, and drops control characters during prepare. On by default and recommended for text sources; hidden for tabular, which has a non-text path.",
+            "Policy — skip leaves documents alone when their content hash still matches (the default, and what makes scheduled reruns cheap); reingest re-processes every document on the next run. Use reingest after changing chunker settings, since existing chunks were built with the old ones.",
+            "Provider — Type (llm or embedding) plus the specific provider to use. rag reads its embedding provider, graph its LLM provider. The list is filtered to providers of the matching type registered under AI Providers.",
+            "Chunker (rag) — Strategy: character, recursive, sentence, token, or semantic. Character, recursive, sentence, and token take a chunk size and overlap (the overlap must be smaller than the size); token also takes a tokenizer provider; semantic takes a breakpoint percentile and an embedding provider of its own; sentence and semantic take a language.",
+            "Semantic (graph) — Entity types and Relation types, each a comma-separated list telling the extractor what to look for (e.g. Person, Organization, Product; works_for, located_in, produces). Leave a list empty to fall back to the platform defaults.",
+            "Table Mapper (tabular) — one row per file: the file name, the node Label it becomes, its Primary key column, the columns to keep as node properties, and any foreign keys. Each foreign key names the column, the target label, the edge name, and its direction (out or in). At least one complete mapping is required before the pipeline can be saved."
+          ],
+          "screenshots": [
+            {
+              "id": "pipelines-chunker-modal",
+              "caption": "The Chunker modal showing the strategy picker with its size, overlap, and strategy-specific fields.",
+              "alt": "The Chunker modal showing the strategy picker with its size, overlap, and strategy-specific fields."
+            }
+          ]
+        },
+        {
+          "id": "scheduling",
+          "title": "Scheduling & running",
+          "summary": "Runs are executed by Prefect: give a data source a flow and a deployment with a cron schedule, then let it run or trigger it yourself.",
+          "body": [
+            "Scheduling is per data source, not per pipeline — one run processes every pipeline on that source. The schedule screen (the calendar action on a group) configures the managed Prefect flow and deployment behind it.",
+            "A schedule is also the prerequisite for running on demand: the Quick run action is disabled until a schedule exists, because it triggers the deployment that the schedule created."
+          ],
+          "points": [
+            "Step 1, Flow — the flow name for this data source. The screen shows the Prefect name it resolves to.",
+            "Step 2, Deployment — the work pool that executes the run, a timezone, and the cron expression built from Minute / Hour / Day of month / Month / Day of week dropdowns rather than typed by hand.",
+            "Active schedule — leave it on for recurring runs, or clear it to keep the deployment in place while pausing automatic execution.",
+            "Quick run (the play action on a group) triggers an immediate run of the deployment. The status badge updates in place as it moves through the run.",
+            "View in Prefect opens the last run in the Prefect UI for the full engine-level view.",
+            "The danger zone deletes the schedule — the Prefect deployment and flow go away, the pipelines and everything they indexed stay. Recreate a schedule at any time."
+          ],
+          "screenshots": [
+            {
+              "id": "pipelines-schedule",
+              "caption": "The schedule screen: the flow name, work pool, timezone, and the cron dropdowns that compose the schedule.",
+              "alt": "The schedule screen: the flow name, work pool, timezone, and the cron dropdowns that compose the schedule."
+            }
+          ]
+        },
+        {
+          "id": "runs",
+          "title": "Run history & troubleshooting",
+          "summary": "Every run leaves a trace — per document, per step — so you can see what was indexed, what was skipped, and what failed.",
+          "body": [
+            "The group header on the Pipelines page shows last runtime, status, and next runtime. Status refreshes on its own while the page is open and visible — quickly while a run is in flight, and more slowly when nothing is happening — and the Refresh action forces an update.",
+            "Click the status badge to open the run trace. The pager at the top moves between runs (Newer / Older) for the same data source, so you can compare a failing run against the last good one."
+          ],
+          "points": [
+            "Ingestion logs — the step-by-step timeline, one row per document and step: which pipeline it belongs to, the step, its status, a detail message, chunks produced, embedding provider used, and duration. Fetch-phase rows (source access, listing, downloads) appear here too, before any document exists.",
+            "Prefect logs — what the orchestrator itself reported for the flow run, with levels and timestamps.",
+            "Application logs — Vantage's own log lines for the run, tagged with the ingestion and document they came from.",
+            "Skipped documents are normal, not an error: under the skip policy a document whose hash is unchanged since the last run is deliberately left alone. Rows also record when a document was skipped because a sibling pipeline in the same run had already prepared it.",
+            "A run marked Failed still did whatever it could — read the per-pipeline rows to see which kind failed and which completed. Common causes are an unreachable source or bad connector credentials (visible in the fetch rows), a missing or misconfigured provider, and tabular files whose columns do not match the Table Mapper.",
+            "If a run completes but an agent still cannot find the content, the pipeline is usually not the problem — check that the data source is wired to the workspace and that a retriever of the matching kind is on the agent canvas."
+          ],
+          "screenshots": [
+            {
+              "id": "pipelines-run-trace",
+              "caption": "The run trace modal with the ingestion-log timeline expanded, showing per-document steps, chunk counts, and durations.",
+              "alt": "The run trace modal with the ingestion-log timeline expanded, showing per-document steps, chunk counts, and durations."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agent-builder",
+      "title": "Agent Builder",
+      "group": "Build",
+      "activeIds": ["builder"],
+      "status": "complete",
+      "summary": "Compose agents on a visual canvas — wire a model, prompts, knowledge, retrieval, and skills into something your users can talk to.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Agent Builder overview",
+          "activeIds": ["builder"],
+          "summary": "An agent bundles a model, instructions, knowledge, and skills. You assemble it on a drag-and-drop canvas, then publish it for consumers.",
+          "body": [
+            "An agent is everything a user talks to: a completion model to generate answers, one or more prompts that shape its behaviour, retrieval over your knowledge so answers are grounded, and a set of skills it can call to take action. Agent Builder is where those pieces come together.",
+            "Each agent lives in its own workspace — a container that scopes the providers, skills, data sources, and prompts the agent draws on. Opening a workspace drops you onto its canvas, where you wire the pieces together.",
+            "The smoothest path is to prepare the ingredients first. Register your AI providers and index your knowledge, build the skills you'll want to grant, and only then open the canvas to assemble them. You can always jump back out to add a missing piece."
+          ],
+          "points": [
+            "The Agent Builder landing page lists your workspaces. Each row is one agent configuration, with its name, slug, and when it was last updated.",
+            "Choose + New to create a workspace: give it a name (a slug is auto-derived) and an optional description, then Create workspace. You'll wire everything up on the canvas afterwards.",
+            "Use the pencil action to open a workspace on the canvas, or the trash action to delete it — deletion cannot be undone.",
+            "Recommended order of work: AI Providers → Knowledge (Data Connectors, Data Sources, Pipelines) → Skills → then assemble on the canvas."
+          ],
+          "screenshots": [
+            {
+              "id": "agent-builder-workspace-list",
+              "caption": "The Agent Builder landing page showing the list of configured workspaces with the + New button.",
+              "alt": "The Agent Builder landing page showing the list of configured workspaces with the + New button."
+            }
+          ]
+        },
+        {
+          "id": "agentskills",
+          "title": "Skills",
+          "activeIds": ["agentskills"],
+          "summary": "A skill is a reusable capability an agent can call — a database, an MCP client, memory, or web search.",
+          "body": [
+            "Skills give an agent the ability to do more than answer from retrieved text: query a database, reach an external tool over MCP, remember earlier turns, or search the web. Each skill is defined once and can be granted to any agent, so you build a capability a single time and reuse it across workspaces.",
+            "Skills are created from registry templates — each template is a type of capability with its own configuration form. The Skills page has a rail of existing skills on the left and the editor on the right; pick a skill to edit it, or start a new one from a template."
+          ],
+          "points": [
+            "Choose New Skill, pick a template from the registry, then fill in its configuration and save. The fields shown depend on the skill type.",
+            "Every skill has a display name and a type (its identifier). The name is what you'll recognise on the canvas; the type determines what it does.",
+            "Some skills are fixed singletons — memory, for example — and can only exist once. Once created, their template disappears from the New Skill list.",
+            "Skills are shared across the platform: build one here, then grant it to any agent from the builder canvas."
+          ],
+          "screenshots": [
+            {
+              "id": "agent-builder-skills-page",
+              "caption": "The Skills page: the skills rail on the left and a skill's configuration form on the right.",
+              "alt": "The Skills page: the skills rail on the left and a skill's configuration form on the right."
+            }
+          ]
+        },
+        {
+          "id": "agentbuilder",
+          "title": "The builder canvas",
+          "activeIds": ["agentbuilder"],
+          "summary": "Assemble the agent visually: drop components, wire them to the Agent's slots, run a check, and publish.",
+          "body": [
+            "The canvas has a component palette on the left and the Agent node in the middle. Drag a component onto the canvas (or click it to drop one), then drag from the component's right-side connector to one of the Agent's named slots to wire it in. Click a component node to open its settings; click the Agent node itself to open the Agent configuration drawer (see Agent settings below).",
+            "Most components wire directly to the Agent. Two are different: an Enhancer and a Reranker attach to a RAG retriever (node-to-node), not to the Agent — they refine how that retriever finds and orders chunks.",
+            "Saving and publishing are separate. Save keeps your work at any time, even for an incomplete draft. Publish makes the agent available to consumers, and is only unlocked once Check agent passes with zero errors — so run the check, resolve everything it flags, then publish. Editing the canvas re-locks publishing until you check again. The button toggles to Draft once published, which hides the agent from consumers."
+          ],
+          "points": [
+            "Components in the palette: Data source (content to retrieve from), Skill (a capability to call), AI provider (the completion model), Prompt (instructions), Enhancer (query rewrite / expansion / HyDE), Retriever (rag · graph · tabular), Reranker (reorder retrieved chunks), and Guardrail (a policy or safety check).",
+            "Prompts come in three roles — system, preamble, and classifier — shown by an S / P / C badge on the node.",
+            "You can attach several AI providers, but exactly one must be marked as the default: that default is the agent's LLM, and the others are available as alternatives.",
+            "Wiring rules the check enforces: the agent needs a name, a wired AI provider (with one default), and a prompt; a retriever requires at least one data source to read from; each retriever variant (rag / graph / tabular) may appear once; enhancers and rerankers must attach to a RAG retriever; and every component on the canvas must be wired to something.",
+            "Toolbar: Check agent validates the layout and lists any issues; Save persists the current state; Publish / Draft toggles consumer visibility; Cancel returns to the workspace list without saving.",
+            "The check cannot tell whether a retriever matches the data you wired — see Matching retrievers to your data below for the pairing rule.",
+            "When the agent is ready, try it end to end in the Playground before sharing it."
+          ],
+          "screenshots": [
+            {
+              "id": "agent-builder-canvas-overview",
+              "caption": "The builder canvas: the component palette on the left, the Agent node with its slots in the centre, and the Check / Save / Publish toolbar.",
+              "alt": "The builder canvas: the component palette on the left, the Agent node with its slots in the centre, and the Check / Save / Publish toolbar."
+            },
+            {
+              "id": "agent-builder-check-panel",
+              "caption": "The Check agent result banner listing validation issues to resolve before publishing.",
+              "alt": "The Check agent result banner listing validation issues to resolve before publishing."
+            }
+          ]
+        },
+        {
+          "id": "retrievalwiring",
+          "title": "Matching retrievers to your data",
+          "activeIds": ["agentbuilder"],
+          "summary": "Every data source is indexed by a pipeline of a particular kind — wire the retriever variant that matches it, or the source is never read.",
+          "body": [
+            "Wiring a data source to the Agent makes it part of the workspace, but it does not make it searchable. The Retriever nodes on the canvas decide which kinds of content are actually consulted at query time: each wired retriever writes a configuration block for its variant, and the runtime treats the presence of that block as the on-switch for that kind. A data source whose kind has no matching retriever is inert — the agent answers as if that content were not there.",
+            "The kind comes from the pipeline that indexed the source (see the Pipelines chapter). A rag pipeline chunks and embeds text into the vector index. A graph pipeline runs entity extraction (NER) over the documents and writes the entities and their relations into the knowledge graph. A tabular pipeline maps rows into typed nodes keyed by a primary key. So pair them one for one: a vector-indexed source needs a RAG retriever, an NER/graph source needs a Graph retriever, and a tabular source needs a Tabular retriever.",
+            "A single source can carry more than one pipeline — rag plus graph is the common pairing, giving you text chunks for grounding and an entity graph for precise lookups — and then you wire both retrievers. Tabular is exclusive: a tabular source carries no other pipeline, so it needs its own Tabular retriever. Each variant may appear once on the canvas, so at most three retrievers cover everything you have."
+          ],
+          "points": [
+            "RAG retriever ↔ rag (vector) pipeline. It searches the chunk index — vector, BM25, or hybrid — and injects the best chunks into the system prompt as a context block on every turn. This is the always-on grounding path.",
+            "Graph retriever ↔ graph (NER) pipeline. Rather than pre-loading text it hands the agent graph tools — look up an entity, walk its neighbours, list the documents it appears in — which the model calls when a question actually names something. Best for \"who/what is X\", relationships, and provenance.",
+            "Tabular retriever ↔ tabular pipeline. It exposes typed-node lookup tools over the labels and primary keys defined in that pipeline's Table Mapper, for record-level questions like \"show order 10248\".",
+            "Both halves are required: the source wired into the Data source slot, and its matching retriever wired into the Retriever slot. Check agent catches the blunt case — a retriever with no data source at all — but it cannot know that your only source is tabular while you wired a RAG retriever. That mistake surfaces as an agent that keeps answering \"I don't know\".",
+            "Mixed workspaces are normal: wire a RAG retriever for your document sources, add a Graph retriever once a source has an NER pipeline, and add a Tabular retriever when a table-backed source joins the workspace.",
+            "Removing a retriever node genuinely turns that kind off at the next Save — its config block is dropped, so the content stays indexed but stops being consulted. Re-adding the retriever brings it back without re-ingesting anything.",
+            "Enhancers and rerankers only make sense over chunk retrieval, which is why they attach to the RAG retriever node and not to Graph or Tabular.",
+            "With the query router enabled, the same pairing drives the workflow path: it extracts entity names and primary keys from the query once, then fans the query out in parallel across exactly the kinds you wired."
+          ],
+          "screenshots": [
+            {
+              "id": "agent-builder-retriever-wiring",
+              "caption": "A canvas with two data sources wired to the Data source slot and matching RAG and Graph retrievers on the Retriever slot.",
+              "alt": "A canvas with two data sources wired to the Data source slot and matching RAG and Graph retrievers on the Retriever slot."
+            }
+          ]
+        },
+        {
+          "id": "retrieversettings",
+          "title": "Retriever settings",
+          "activeIds": ["agentbuilder"],
+          "summary": "Each retriever variant opens its own settings — how many results come back, how they are found, and how they are refined.",
+          "body": [
+            "Click a Retriever node to open the settings for that variant. They are saved with the agent, and they are also the axis the Optimizer sweeps, so treat the defaults as a starting point you tune with evidence rather than a guess you have to get right first time.",
+            "The RAG retriever alone accepts two refiners. An Enhancer changes the query before retrieval; a Reranker reorders the hits after retrieval. Both cost an extra LLM call per turn (the cross-encoder reranker being the exception), so add them when quality demands it, not by default."
+          ],
+          "points": [
+            "RAG retriever — Top K (how many chunks reach the prompt), Retrieval method (vector · bm25 · hybrid), Minimum similarity (a cosine floor that drops weak vector hits; 0 = off), and RRF k (the fusion constant, used only by hybrid).",
+            "Graph retriever — Lookup limit (entities returned per name), Docs limit (documents returned per entity), Max names (how many entity names one query expands to on the workflow path), and Query NER entity types (the allowlist of types extracted from the query, e.g. PERSON, ORGANIZATION, PRODUCT, LOCATION).",
+            "Tabular retriever — Max attempts: how many (label, primary key) candidate pairs a query probes before giving up.",
+            "Enhancer — Query rewrite (restate the query for better matching), Query expansion count (retrieve for N paraphrases as well), and HyDE (draft a hypothetical answer and search with that too).",
+            "Reranker — Rerank top N (how many retrieved hits get reordered; 0 is off) and Reranker type (LLM or cross-encoder).",
+            "Order of operations for RAG: enhance the query → search vector and/or BM25 → fuse the lists → rerank the top N → keep Top K. Set Rerank top N higher than Top K, or reranking has nothing to choose between.",
+            "Settings changed here apply to every data source the agent reads. The agent canvas is the source of truth for retrieval tuning: a data source can carry its own retrieval values, but they only act as a fallback for keys the agent leaves unset unless that source explicitly opts out of the agent's settings."
+          ],
+          "screenshots": [
+            {
+              "id": "agent-builder-retriever-settings",
+              "caption": "The RAG retriever settings modal with Top K, retrieval method, minimum similarity, and RRF k.",
+              "alt": "The RAG retriever settings modal with Top K, retrieval method, minimum similarity, and RRF k."
+            }
+          ]
+        },
+        {
+          "id": "agentsettings",
+          "title": "Agent settings",
+          "activeIds": ["agentbuilder"],
+          "summary": "The Agent configuration drawer holds the agent's identity and runtime behaviour — the settings that don't hang off a wire.",
+          "body": [
+            "The canvas wiring says what the agent is made of; the Agent settings drawer says how it identifies itself and how its loop behaves at runtime. Click the Agent node to slide the drawer in from the right, edit any field, and close it — changes are held with the rest of your canvas edits and persist when you Save. Like any canvas change, editing settings re-locks Publish until Check agent passes again.",
+            "The top of the drawer is identity: Name is what consumers and the workspace list show; Slug is the URL-safe identifier (it seeds the API base URL); Description is free text for your own reference. The remaining fields tune the agent loop and where it can be reached."
+          ],
+          "points": [
+            "Name / Slug / Description — the agent's identity. The name is required and shown everywhere; the slug is required and feeds the API path; the description is optional notes.",
+            "Query router enabled — routes incoming queries to a deterministic workflow instead of the open agent loop. When on, pair it with a Query classifier provider — the LLM used to classify each query; leave it on \"use workspace default\" to inherit the agent's default provider.",
+            "MLflow observability — logs every chat turn as a tracked MLflow run. Aggregates show up under Optimizer → Observability. Off by default.",
+            "API access — exposes the agent over the REST API at /api/<slug> for callers with an API key. The drawer shows the resolved API base URL and reminds you to send the X-API-Key header on every call. It only takes effect once the workspace is published (and the calling user has API permission).",
+            "Agent HTTP timeout (seconds) — how long a single request to the agent may run before timing out. Defaults to 60.",
+            "Agent max iterations — the maximum number of tool-calling rounds before the agent loop stops. Defaults to 8; raise it for agents that chain many skill calls, lower it to cap cost and latency.",
+            "Max history messages — a hard cap on the user/assistant/tool messages sent to the LLM per turn; 0 means unlimited. Without the Extended Memory skill, overflow is silently dropped oldest-first; with it, dropped messages are summarised into the system prompt before removal."
+          ],
+          "screenshots": [
+            {
+              "id": "agent-builder-settings-drawer",
+              "caption": "The Agent configuration drawer opened from the Agent node, showing the name/slug/description fields and the runtime toggles (query router, MLflow, API access, timeout, iterations, history cap).",
+              "alt": "The Agent configuration drawer opened from the Agent node, showing the name/slug/description fields and the runtime toggles (query router, MLflow, API access, timeout, iterations, history cap)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-providers",
+      "title": "AI Providers",
+      "group": "Build",
+      "activeIds": ["providers"],
+      "status": "complete",
+      "summary": "Register the models Vantage generates and retrieves with — one entry per model, with its credentials and endpoint.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "AI Providers overview",
+          "activeIds": ["providers"],
+          "summary": "A provider is one model plus the credentials to reach it. They come in two kinds — completion and embedding — kept on separate pages because they are used at different moments.",
+          "body": [
+            "The unit here is narrower than a vendor account: a provider entry is one model. Registering \"OpenAI\" is not a step you take; you register the specific completion model your agents will answer with, and separately the embedding model your pipelines will index with. Two models from the same vendor means two entries, each with its own credentials and connection settings.",
+            "The split between the two pages follows when the model is called. Completion providers run at question time, inside the agent loop. Embedding providers run at ingestion time, turning documents into vectors — and again at query time, to embed the question in the same space. Because of that second role, an embedding provider is not a free choice made per query: it has to match the one that built the index.",
+            "Vantage ships adapters for OpenAI, Azure AI Foundry, Anthropic, Google Gemini, DeepSeek, Cohere, Grok, Mistral, Hugging Face, Ollama, and a Built-in local embedder. Each declares its own fields, and the create form is generated from that declaration, so you only ever fill in what the vendor actually needs.",
+            "Nothing here picks a model for a given piece of work. Registering makes a model available; the agent canvas decides which completion model an agent uses, and the pipeline canvas decides which embedding model indexes a source."
+          ],
+          "points": [
+            "Every provider carries two status flags. Activated marks it as available for use. Default marks one entry per kind as the fallback for platform-level work that isn't tied to a workspace, such as training a SQL skill.",
+            "Neither flag is how an agent chooses its model. An agent uses the provider marked default on its own canvas; the global default only steps in where no workspace context exists.",
+            "API keys are held in an encrypted vault and decrypted server-side only when a call is made. They are never sent back to the browser — the list page shows them masked, and an edit form shows a blank password box that means \"keep what's stored\".",
+            "You need at least one completion provider before an agent can answer, and at least one embedding provider before a rag pipeline can index anything.",
+            "Deleting a provider removes its stored secrets with it. The Built-in embedding provider is fixed and cannot be deleted."
+          ],
+          "screenshots": [
+            {
+              "id": "providers-list",
+              "caption": "The LLM Providers page: supported vendor tiles above, configured providers with their Default / Active status and masked credentials below.",
+              "alt": "The LLM Providers page: supported vendor tiles above, configured providers with their Default / Active status and masked credentials below."
+            }
+          ]
+        },
+        {
+          "id": "llm",
+          "title": "LLM providers",
+          "activeIds": ["llm"],
+          "summary": "The completion models agents generate with — and the classifiers, extractors, and rerankers that quietly run alongside them.",
+          "body": [
+            "Creating one is short: pick the vendor, name the entry, paste the API key, choose the model, and set the status flags. The name is what you will see on the agent canvas, so make it say something — \"GPT-4.1 (prod)\" beats \"OpenAI\".",
+            "The model field has a browse action that asks the vendor for its catalogue rather than making you remember identifiers. On a new provider it uses the key you just typed, so fill the key in first; when editing an existing provider it uses the stored key and you never have to re-enter the secret. If listing fails, the field still accepts a typed identifier — browsing is a convenience, not a gate.",
+            "Completion providers do more than write answers. The same pool supplies the query classifier when the router is on, the entity extractor a graph pipeline runs over every document, the LLM reranker, and the query rewriting an enhancer does. Those jobs are high-volume and undemanding, which is a good reason to register a small, cheap model alongside your headline one."
+          ],
+          "points": [
+            "OpenAI — API key; optional base URL for compatible gateways, plus organization and project.",
+            "Azure AI Foundry — the deployment name as it appears in the portal, the resource endpoint, and the resource key. Paste the plain endpoint: the backend appends the API path itself and normalises away a pasted /openai/v1 or /models suffix. The optional API version defaults to the preview surface.",
+            "Anthropic, DeepSeek, Grok, Mistral, Cohere — API key, with an optional base URL for regional or proxy endpoints.",
+            "Google Gemini — API key, optional base URL and project id.",
+            "Hugging Face — access token, with an optional router base URL and an inference-provider name for routed requests.",
+            "Ollama — no key needed by default, but the server root is required (e.g. http://localhost:11434); a trailing /v1 or /api is normalised. An API key field is there for when Ollama sits behind an authenticated gateway.",
+            "Sampling is not set here. Temperature, top-p, seed, and max tokens live on the AI provider node in the agent canvas, so two agents can share one registered model and still behave differently. Anthropic models have no seed parameter and ignore it.",
+            "An agent can have several completion providers wired to it with exactly one marked default — the others are available as alternatives a user can switch to."
+          ]
+        },
+        {
+          "id": "embedding",
+          "title": "Embedding providers",
+          "activeIds": ["embedding"],
+          "summary": "The models that turn documents and queries into vectors. Their output width is checked at save time, and it is what ties an index to its model.",
+          "body": [
+            "The form is the same shape as the completion one, with one extra step behind the scenes. When you save, Vantage embeds a short probe string and measures the vector that comes back, rather than trusting a configured number. That width is stored on the provider and used by ingestion and retrieval from then on.",
+            "Vantage keeps a separate vector column per supported width — 384, 768, 1024, and 1536 — so models of different sizes coexist happily in one installation. A model whose real output is not one of those four is rejected at save time with a message naming the width it produced, because nothing downstream could store it. If the probe cannot reach the model at all, the save still goes through with a warning and the width left unset.",
+            "That per-width storage is also the reason a query only ever sees chunks embedded by a compatible model: retrieval compares against the column matching the query vector's width, and chunks written at another width are simply not candidates."
+          ],
+          "points": [
+            "Built-in — the local option: sentence-transformers models running in-process on the host, no API key and no server. Defaults to all-MiniLM-L6-v2 (384 dimensions), with an optional device setting (cpu, cuda, mps) that otherwise auto-detects. Ideal for pilots and air-gapped installs. It cannot be deleted.",
+            "Gemini — its embedding models accept a configurable output width, so the Embedding dimensions field lets you pick one of the supported values. Set something unsupported and the save is refused before any network call; leave it blank for the model's native width.",
+            "Hugging Face — its catalogue endpoint can only enumerate chat models, so browsing an HF embedder offers a curated shortlist of well-behaved hub models instead. Any hub id can still be typed in by hand.",
+            "OpenAI, Azure AI Foundry, Ollama, Mistral, Cohere — all serve embeddings through their normal endpoint and behave like their completion counterparts. Anthropic, DeepSeek, and Grok serve no embedding models and are not offered here.",
+            "The embedding provider is chosen per pipeline, on the Provider node of the pipeline canvas — not globally. Different sources may legitimately use different embedders.",
+            "A rag pipeline fails its run outright — with an explicit error naming the cause — when its embedding provider is missing, deleted, or deactivated. That is the one place the Activated flag is enforced at run time, so deactivating an embedder that pipelines still use will break their next run."
+          ]
+        },
+        {
+          "id": "changingmodels",
+          "title": "Changing and retiring models",
+          "summary": "Swapping a completion model is free. Swapping an embedding model means rebuilding the index — the two are not comparable operations.",
+          "body": [
+            "Completion models carry no state. Register the new one, mark it default on the agent canvas, and the next question uses it. The old provider can stay registered and deactivated as an easy way back, and the Optimizer is the right place to confirm the swap actually improved anything before you commit to it.",
+            "Embedding models are the opposite. Vectors are only comparable to vectors from the same model, so pointing a pipeline at a new embedder does not migrate anything: previously indexed chunks stay in the old model's space and stop matching, while new documents are written in the new one. The index has to be rebuilt.",
+            "To change an embedder deliberately: register the new provider, switch the pipeline's Provider node to it, then re-run the pipeline with the ingestion policy set to reingest so every document is re-chunked and re-embedded. A run under the default skip policy will not do it — unchanged documents are skipped by hash, which is exactly what you do not want here."
+          ],
+          "points": [
+            "Deactivating a provider is the reversible move; deleting one destroys its stored credentials. Prefer deactivation while a migration is in flight — but note it is not a uniform kill switch: ingestion refuses to run with a deactivated embedder, while an agent already wired to a completion provider keeps calling it. To stop a completion model being used, unwire it on the agent canvas.",
+            "Nothing warns you that a pipeline's embedder changed. Treat the swap as a planned re-index, not a settings tweak.",
+            "Rotating an API key on an existing provider is safe and needs no re-indexing — the model is unchanged. Type the new key into the blank password field and save.",
+            "Registering a second embedding provider without touching existing pipelines is harmless: each source keeps the model it was indexed with, and queries reach each source through its own model.",
+            "When a provider stops working mid-flight — a revoked key, an endpoint change — chats fail rather than silently degrading. Check the provider's credentials first, then the run or chat logs for the upstream error text."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "optimizer",
+      "title": "Optimizer",
+      "group": "Operate",
+      "activeIds": ["experiments", "experiments-autopilot"],
+      "status": "complete",
+      "summary": "Measure what your agents actually do, test configuration changes against an eval set, and deploy the version that scored best.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Optimizer overview",
+          "activeIds": ["experiments"],
+          "summary": "Two working surfaces — Observability for what happened, Experiments for what would happen if you changed something.",
+          "body": [
+            "Everywhere else in Vantage you configure an agent. Here you find out whether the configuration was any good. The two halves answer different questions. Observability is retrospective: real turns, real users, what the agent retrieved and how long it took. Experiments are prospective: take an eval set, run it against several configurations at once, and let a judge model score the answers before anything reaches production.",
+            "The loop they support runs one way. Observability shows a weakness — answers thin on a topic, latency creeping up, thumbs-down clustering around one kind of question. That becomes a hypothesis you express as a variant: more chunks, hybrid search, a reranker, a different model. The experiment measures it against the current setup. If the variant wins you deploy it onto the live workspace, and observability tells you whether the win held.",
+            "Both halves are per-workspace and both are backed by MLflow, which runs alongside Vantage and stores the traces and trial runs. Nothing appears in Observability until a workspace opts in — the toggle lives in the agent settings drawer, not here."
+          ],
+          "points": [
+            "Observability — aggregates and per-turn detail for live chat traffic, filtered by workspace and date range.",
+            "Experiments — eval questions plus configuration variants, scored side by side, with a champion you can deploy.",
+            "Measure before you tune. A sweep with no eval questions and no baseline to beat produces numbers without meaning, and the retrieval knobs are individually plausible enough that guesswork feels productive while going nowhere.",
+            "Experiments never touch live data: trials run against the live index in read-only fashion, and the one variant that does re-index writes to a temporary scratch collection instead."
+          ]
+        },
+        {
+          "id": "observability",
+          "title": "Observability",
+          "activeIds": ["experiments-observability"],
+          "summary": "Per-workspace aggregates and per-turn detail for what your agents actually did.",
+          "body": [
+            "Pick a workspace and a date range — type From and To and hit Apply, or use the Last 7 days and Last 24 hours shortcuts. Everything below reflects that window.",
+            "The summary cards give the shape of the traffic at a glance: how many turns (split into logged and untraced), tokens in and out, how many turns users rated up or down, p95 and average latency, and the breakdown of retrieval modes and paths actually used. That last pair is more diagnostic than it looks — a workspace you believe is running hybrid retrieval but which reports only vector, or one where every turn took the agent path when you expected the workflow router to catch the lookups, is misconfigured in a way no single turn would reveal.",
+            "Below the cards, every turn is listed with its timestamp, the query, retrieval path and mode, token counts, latency, the tools it called, and the user's rating. Turns with an MLflow run carry an Inspect action that opens the run detail — the full query and answer, the tool calls, the token split, and the MLflow status, metrics, and tags. Turns without one show a dash: they happened before observability was enabled, or while it was off."
+          ],
+          "points": [
+            "Nothing is logged until you switch MLflow observability on for the workspace, in Agent Builder → Agent settings. It is off by default, and it is not retroactive — only turns after the toggle appear.",
+            "An empty list usually means the range is too narrow or the toggle was never set, not that the agent is idle. The empty state says as much.",
+            "The untraced count on the Turns card is worth watching: a large gap between logged and untraced turns means tracing is dropping runs, and the aggregates are drawn from a partial picture.",
+            "User ratings come from the thumbs in chat. They are the cheapest signal you have for building an eval set — the questions people marked down are exactly the ones worth adding as eval questions.",
+            "Latency is reported as p95 alongside the average deliberately. The average hides the tail that users complain about; when the two diverge sharply, something intermittent is slow — usually an enhancer, a reranker, or a long tool chain.",
+            "Results are paged, and the range plus workspace selection persists as you page through."
+          ],
+          "screenshots": [
+            {
+              "id": "optimizer-observability-summary",
+              "caption": "The Observability page: workspace and date-range controls above the summary cards for turns, tokens, ratings, latency, and retrieval modes.",
+              "alt": "The Observability page: workspace and date-range controls above the summary cards for turns, tokens, ratings, latency, and retrieval modes."
+            },
+            {
+              "id": "optimizer-observability-turns",
+              "caption": "The Turns table listing each chat turn with its path, mode, tokens, latency, tools, rating, and the Inspect action.",
+              "alt": "The Turns table listing each chat turn with its path, mode, tokens, latency, tools, rating, and the Inspect action."
+            },
+            {
+              "id": "optimizer-observability-detail",
+              "caption": "The Run detail modal showing the full query and answer alongside MLflow status, metrics, and tags.",
+              "alt": "The Run detail modal showing the full query and answer alongside MLflow status, metrics, and tags."
+            }
+          ]
+        },
+        {
+          "id": "sweeps",
+          "title": "Experiments",
+          "activeIds": ["experiments-sweeps"],
+          "summary": "An eval set plus a set of configuration variants. Every variant answers every question, and the answers are scored.",
+          "body": [
+            "An experiment belongs to one workspace and has two ingredients: the questions to ask, and the configurations to ask them under. Creating one automatically adds a baseline trial holding a snapshot of the workspace's live configuration, so there is always a control to compare against — and the comparison stays honest even if someone edits the live agent while the experiment sits in draft.",
+            "Eval questions can carry an optional expected answer. Add them one at a time, or import a sheet: column A is the question, column B the expected answer, with a checkbox to skip a header row. Rows are appended to what is already there. Questions with a reference answer are worth the effort — correctness can only be scored when one exists.",
+            "Then add variants, up to ten per experiment. Each one is a named set of overrides on top of the live configuration, and the form only enables the retriever sections the workspace actually has wired: a graph section shows \"not configured\" and stays disabled if there is no graph retriever on the canvas. Name them for what they change — \"top_k=12 + rerank\" tells you something later; \"variant 3\" does not.",
+            "Running the experiment executes every trial against every question, then scores each answer. Trials run one after another because they share providers; the questions inside a trial fan out concurrently with a bounded limit. Progress shows per trial as a bar and a done/total count. Once a run finishes, trial settings lock and become read-only — an experiment is a record of what was measured, not a document you keep editing."
+          ],
+          "points": [
+            "Retrieval overrides — RAG: top_k, method, rerank_top_n, query expansion, query rewrite, HyDE, min_similarity. Graph: lookup_limit, docs_limit, max_names. Tabular: max_attempts.",
+            "Agent overrides — the LLM provider (or the workspace default), agent_max_iters, and sampling: temperature, top_p, random seed, max tokens.",
+            "Prompt overrides — replace the system prompt or the preamble for a trial, so you can test a rewrite without touching the prompt library.",
+            "Skills — override which skills are enabled, to test whether a tool is earning its place.",
+            "Ingestion variants — re-chunk up to 25 documents per source into a temporary scratch collection with a different chunker and run the trial against that. This is the expensive option: it re-embeds documents per trial. The live index is never touched.",
+            "Statuses: draft (editable), running, completed, failed, and actualized once a champion has been deployed. A running experiment cannot be deleted — stop it first.",
+            "Expand any question after a run to read every trial's answer side by side, with its scores and the judge's rationale. This is where you find out whether a metric drop is a real regression or a judge quibble."
+          ],
+          "screenshots": [
+            {
+              "id": "optimizer-experiment-list",
+              "caption": "The Experiments page: the experiment list with status pills on the left, the selected experiment's detail on the right.",
+              "alt": "The Experiments page: the experiment list with status pills on the left, the selected experiment's detail on the right."
+            },
+            {
+              "id": "optimizer-eval-questions",
+              "caption": "The Eval questions panel with reference answers, the inline add form, and the ground-truth sheet upload.",
+              "alt": "The Eval questions panel with reference answers, the inline add form, and the ground-truth sheet upload."
+            },
+            {
+              "id": "optimizer-add-variant",
+              "caption": "The Add variant form showing the RAG, Graph, and Tabular retrieval groups, prompt overrides, and agent settings.",
+              "alt": "The Add variant form showing the RAG, Graph, and Tabular retrieval groups, prompt overrides, and agent settings."
+            },
+            {
+              "id": "optimizer-run-progress",
+              "caption": "Trials running, each with its status pill and progress bar showing questions completed.",
+              "alt": "Trials running, each with its status pill and progress bar showing questions completed."
+            }
+          ]
+        },
+        {
+          "id": "scoring",
+          "title": "How trials are scored",
+          "summary": "An LLM judge scores every answer on up to three axes; the rest of the table is measured, not judged.",
+          "body": [
+            "After each answer, a judge model reads the question, the retrieved context, the answer, and the reference answer if there is one, and scores three axes from 0 to 1. Faithfulness asks whether every claim is supported by the context. Relevance asks whether the answer addresses the question. Correctness asks how well it matches the reference — and is simply skipped when no reference exists.",
+            "Those roll into the Composite score with faithfulness weighted highest, then relevance, then correctness. When correctness is missing the remaining weights are redistributed proportionally, so an eval set without references still produces a comparable composite — just one built from two axes rather than three.",
+            "The operational columns are measurements, not opinions: average tokens in, latency, tool calls, and turns. Efficiency combines the two worlds — composite quality divided by the number of agent turns it took — so a variant that reaches the same answer in fewer loops scores better. Tool trajectory is judged separately, and only for turns that actually called tools: whether the right tool was chosen, whether the arguments were sensible, and whether the sequence was efficient.",
+            "Judging costs LLM calls, so pick the judge deliberately. A strong model independent of the one being tested is the point — using the same model to answer and to grade builds in a bias you cannot see in the numbers. When no judge is set explicitly, the workspace default is used."
+          ],
+          "points": [
+            "The comparison table sorts by composite and highlights the best cell in each column, so a variant that wins on quality but loses badly on latency is visible at a glance rather than hidden behind one number.",
+            "Best is not always highest: tokens, latency, and turns are better lower, and the highlighting accounts for that.",
+            "A blank score is not a zero. It means that axis did not apply — no reference answer for correctness, no tool calls for trajectory — and blanks are excluded from averages rather than dragging them down.",
+            "Composite is a starting point for judgement, not a verdict. A variant one point ahead on composite but 40% slower and twice the tokens is usually the worse choice; the table shows you that trade-off deliberately.",
+            "Export the questions and results to Excel from the Comparison panel when you need to share the evidence or keep a record outside Vantage.",
+            "Judge scores carry a rationale per answer. Read a few before trusting a close result — it is the fastest way to notice that the judge is penalising formatting rather than substance."
+          ],
+          "screenshots": [
+            {
+              "id": "optimizer-comparison-table",
+              "caption": "The Comparison table: trials ranked by composite score with the best value in each column highlighted and the champion selected.",
+              "alt": "The Comparison table: trials ranked by composite score with the best value in each column highlighted and the champion selected."
+            },
+            {
+              "id": "optimizer-answer-detail",
+              "caption": "An eval question expanded to show each trial's answer with its faithfulness, relevance, and correctness scores and the judge's rationale.",
+              "alt": "An eval question expanded to show each trial's answer with its faithfulness, relevance, and correctness scores and the judge's rationale."
+            }
+          ]
+        },
+        {
+          "id": "champion",
+          "title": "Deploying a champion",
+          "summary": "Pick the winning trial and apply its configuration to the live workspace — with a way back.",
+          "body": [
+            "Each row in the comparison has a champion radio. Selecting one and choosing Deploy champion writes that trial's configuration onto the live workspace, overwriting what is there. The experiment moves to actualized, and a Restore base config action appears to undo the configuration change.",
+            "If the champion included an ingestion override, the deploy dialog asks how far to go. Apply the new ingestion config only updates the pipeline's chunker settings and leaves the existing index alone until the next run. The alternative re-ingests as part of the deploy, rebuilding the index with the new chunking. The first is quick and leaves your index inconsistent with the config until you next run the pipeline; the second is slower and leaves everything coherent.",
+            "Deploying changes the workspace's configuration only. It does not publish, unpublish, or otherwise alter how the agent is exposed — but it does mean the agent canvas now shows values you did not set by hand, which is why the canvas reconciles enhancer and reranker nodes against the config when it loads."
+          ],
+          "points": [
+            "The champion defaults to nothing — you choose it. The highest composite is the obvious candidate, not an automatic one.",
+            "Restore base config reverts the configuration to the snapshot taken when the experiment was created. It does not undo a re-ingestion.",
+            "Deploy the change, then watch Observability over the following days. The eval set is a proxy for real traffic, and a variant that wins on twenty curated questions can still disappoint on the questions people actually ask.",
+            "Keep the experiment. It is the record of why the workspace is configured the way it is, and the baseline snapshot inside it is the fastest way back."
+          ],
+          "screenshots": [
+            {
+              "id": "optimizer-deploy-champion",
+              "caption": "The Deploy champion dialog, including the re-ingestion choice when the champion changed chunking.",
+              "alt": "The Deploy champion dialog, including the re-ingestion choice when the champion changed chunking."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playground",
+      "title": "Playground",
+      "group": "Operate",
+      "activeIds": ["playground"],
+      "status": "complete",
+      "summary": "Chat with any agent — published or still a draft — watch what it does as it answers, and rate the replies.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Playground overview",
+          "summary": "The place to talk to an agent before your users do. Every workspace is reachable here, including unpublished ones.",
+          "body": [
+            "The Playground is a chat client pointed at your own agents. It runs the real thing — the same retrieval, the same tools, the same prompts and guardrails a consumer would hit — so what you see is what they will get. The one difference is reach: the workspace lane lists every workspace on the platform, whether or not it has been published, which is what makes it a testing surface rather than a second consumer app.",
+            "That distinction matters most right after you assemble an agent. Publish is gated on a passing check, but a passing check only proves the canvas is wired correctly; it says nothing about whether the answers are any good. The Playground is where you find that out, on a draft, before anyone else can see it.",
+            "The screen is two panes. The chat itself takes the left; the workspace lane on the right lists your agents with their thread history. Pick a workspace, pick or create a thread, and type."
+          ],
+          "points": [
+            "Every workspace appears here regardless of publish state — unlike the consumer dashboard, which shows only the workspaces a user's groups grant them.",
+            "Conversations run against the workspace's current configuration. Change something in the builder, save, and the next message reflects it — no republish needed to test.",
+            "Retrieval still respects governance. You see what your own classification and collection grants allow, so an answer that looks complete to you may be thinner for a user with narrower access.",
+            "The pencil on any workspace row opens it directly in the builder, which is the loop you will spend most of your time in: ask, read, adjust, ask again.",
+            "Enter sends, Shift+Enter starts a new line."
+          ],
+          "screenshots": [
+            {
+              "id": "playground-overview",
+              "caption": "The Playground: the chat panel on the left and the workspace lane with per-agent stats and threads on the right.",
+              "alt": "The schedule screen: the flow name, work pool, timezone, and the cron dropdowns that compose the schedule."
+            }
+          ]
+        },
+        {
+          "id": "workspaces",
+          "title": "Workspaces & threads",
+          "summary": "The right-hand lane picks the agent and holds its conversations, with a quick read on how each agent is performing.",
+          "body": [
+            "Each row in the lane is one agent. Under its name and description are badges for how many providers and data sources it has wired, and — once it has been used — averages per turn: tokens in, tokens out, latency, and the thumbs-up rate across rated turns. An agent that has never been asked anything says \"No turns yet\".",
+            "Those numbers are a sanity check, not an analysis. They are most useful as a before-and-after: change a retriever setting, ask the same handful of questions, and see whether tokens and latency moved the way you expected. For anything more rigorous, the Optimizer is the right tool.",
+            "Selecting a workspace reveals its threads. Threads are conversations that persist — they are not scratch buffers — so they are worth naming for what they test rather than leaving as defaults."
+          ],
+          "points": [
+            "Use + to start a new thread, the dropdown to switch between them, and the pencil beside a thread to rename it.",
+            "Fork thread copies the last turns (up to 20) into a new thread and switches you to it, leaving the original untouched. Use it when a conversation has built up useful context and you want to try two different follow-ups from the same point.",
+            "Clear thread history permanently deletes every message in the thread while keeping the thread itself. There is a confirm step because there is no undo.",
+            "History affects answers. A long thread feeds prior turns back to the model, so a fresh thread is the honest way to test a question in isolation — an answer that only works because of context three turns earlier will not survive contact with a real user.",
+            "Threads are per workspace. Switching agents switches the thread list with it."
+          ]
+        },
+        {
+          "id": "inspecting",
+          "title": "Watching an answer happen",
+          "summary": "Replies stream in, and the steps the agent took are shown while it works and kept afterwards.",
+          "body": [
+            "While the agent is working, the bubble fills with what it is doing rather than a spinner: status chips for each stage, a chip per tool call as it happens, then the answer itself streaming in token by token. On a slow reply this is the difference between wondering whether anything is happening and seeing that it is on its third graph lookup.",
+            "When the turn finishes, the step list collapses into a trace row under the latest reply — a count you can expand to see the steps, with failed steps marked. It is attached to the most recent turn, so read it before sending the next message.",
+            "For the numbers behind a reply, the stats action under any assistant message opens the full record: the query as sent, the answer, the retrieval path (agent or workflow) and mode (vector, bm25, hybrid, graph …), the tools called, and the token counts in and out."
+          ],
+          "points": [
+            "The avatar beside each reply shows which provider answered it — useful in a workspace with several models wired, where the default may not be what you assumed.",
+            "Retrieval path is the single most informative field in the stats panel: it tells you whether the query router sent the question down the workflow path or the open agent loop, which explains most surprising behaviour in router-enabled workspaces.",
+            "Retrieval mode confirms what actually ran. If you configured hybrid search and the mode says vector, the retriever settings are not what you think they are.",
+            "An empty tool list on a question you expected to trigger a lookup usually means the retriever for that content is not on the canvas, not that the model refused.",
+            "Errors surface as a banner rather than a failed-looking answer, and a step that errored is flagged in the trace."
+          ],
+          "screenshots": [
+            {
+              "id": "playground-streaming",
+              "caption": "A reply in progress: status and tool-call chips followed by the answer streaming in.",
+              "alt": "A reply in progress: status and tool-call chips followed by the answer streaming in."
+            },
+            {
+              "id": "playground-stats",
+              "caption": "The Reply stats modal with retrieval path and mode, tool calls, and token counts.",
+              "alt": "The Reply stats modal with retrieval path and mode, tool calls, and token counts."
+            }
+          ]
+        },
+        {
+          "id": "feedback",
+          "title": "Rating replies",
+          "summary": "Thumbs on a reply are not decoration — they are the raw material for the Optimizer.",
+          "body": [
+            "Every assistant message carries thumbs up and down. Rating is instant and can be changed, and the rating is stored with the turn rather than being a local UI state.",
+            "Those ratings feed straight into the Optimizer: the thumbs-up rate appears per agent in this lane and in the Observability summary, and — more usefully — a rated-down turn is a question you already know the agent handles badly. That is exactly what belongs in an experiment's eval set.",
+            "So the habit worth forming is small: while testing, rate as you go rather than intending to come back. The questions you would have to invent later are the ones you are already asking now."
+          ],
+          "points": [
+            "Ratings from the Playground and from consumer chat land in the same place, so both show up in Observability aggregates.",
+            "Rate the answer, not the agent's luck. A reply that happens to be right off a thin context is still a signal worth marking down.",
+            "When a reply is bad, open its stats before rating it — knowing whether retrieval, routing, or the model produced the failure is what turns a thumbs-down into a fix.",
+            "Turn on MLflow observability for the workspace if you want these turns to be inspectable later in the Optimizer; without it, the rating still counts but there is no run to inspect."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "users-security",
+      "title": "Users & Security",
+      "group": "Administer",
+      "activeIds": ["admin"],
+      "status": "complete",
+      "summary": "Who can reach the console, what they can do in it, and — the part that matters most — which documents an agent is allowed to answer them from.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Users & Security overview",
+          "activeIds": ["admin"],
+          "summary": "Everything hangs off group membership: a user's console permissions, their clearance, and the content their agents can retrieve.",
+          "body": [
+            "Vantage has exactly one place where access is decided, and it is the security group. A user is a login; a group is what that login can do. Put a user in a group and they inherit three separate things from it: the roles that decide which parts of the console they can open, the classification level that caps how sensitive a document they may read, and the document collections their retrieval is allowed to touch.",
+            "Those three are genuinely independent, and it is worth internalising that early. Console permissions are about pages and actions. Classification and collections are about content, and they are enforced far below the UI — in the database, on every retrieval — so no agent, prompt, or API call can talk its way around them.",
+            "That is the governance story in miniature: an agent is not a security boundary. The same published agent, asked the same question by two people, will answer from different material depending on what each of them is cleared to see. You configure the agent once; the platform narrows what it can say per user."
+          ],
+          "points": [
+            "User → groups → (roles · classification level · document collections · workspaces). Groups are the only join point; nothing is granted directly to a user.",
+            "Roles gate the console. Classification and collections gate the content. Changing someone's role does not change what their agents can retrieve, and vice versa.",
+            "A user in no groups can sign in and see almost nothing — no clearance, no collections, and therefore no retrievable documents. That is the intended default.",
+            "Both content controls fail closed. Missing clearance is treated as the lowest level; missing collection grants mean no documents at all.",
+            "Test an agent as a real user, not only as an admin. The Playground answers with your own access, which is usually the widest on the platform."
+          ]
+        },
+        {
+          "id": "users",
+          "title": "Users",
+          "activeIds": ["users"],
+          "summary": "Accounts, their lifecycle from invite to active, and their group memberships.",
+          "body": [
+            "The Users page lists every account with its status and the groups it belongs to. Creating one sends an invite: you supply a name and email, tick the groups they should join, and they set their own password by accepting the link.",
+            "Group membership is the whole of the security decision, and it is edited right here as a set of checkboxes — each showing the group's classification level next to its name, so you can see what you are granting as you grant it. Everything else on the form is account housekeeping."
+          ],
+          "points": [
+            "Statuses: Invited (link sent, not yet accepted), Accepted, Active, and Blocked. Blocking is the reversible way to cut someone off without deleting the account and its history.",
+            "Resending an invite issues a fresh link and immediately invalidates the previous one.",
+            "API access is a per-user switch, separate from the API key itself. A user needs both the switch on and a generated key before they can call an agent's REST endpoint — and the workspace must have API access enabled and be published.",
+            "An API key is shown once, at generation. Regenerating immediately invalidates the old key; there is no way to recover a key you did not copy.",
+            "API callers are deliberately capped at consumer-level clearance regardless of the account's roles, so a key can never be used to reach admin surfaces.",
+            "Editing a user's groups changes their clearance and collection grants. It takes effect on their next sign-in, since both are cached in their session."
+          ],
+          "screenshots": [
+            {
+              "id": "security-users-list",
+              "caption": "The Users page listing accounts with their status chips and group memberships.",
+              "alt": "The Users page listing accounts with their status chips and group memberships."
+            },
+            {
+              "id": "security-user-form",
+              "caption": "The user form: account details, API access, and the group checkboxes with each group's classification level.",
+              "alt": "The user form: account details, API access, and the group checkboxes with each group's classification level."
+            }
+          ]
+        },
+        {
+          "id": "groups",
+          "title": "Security groups",
+          "activeIds": ["groups"],
+          "summary": "The unit that carries roles, a classification ceiling, workspace access, and collection grants.",
+          "body": [
+            "A group is created with a name, a description, and a classification level, and can optionally sit under a parent group. Below that it links to three things: workspaces (which agents its members can reach), roles (what they can do in the console), and document collections (what their retrieval may read).",
+            "Because a user can be in several groups, the combination rules matter. Roles accumulate — a user gets the most permissive clearance any of their roles grants. Classification takes the highest level of any group they are in. Collections are the union of every grant across their groups. Adding someone to a second group can therefore only widen their access, never narrow it.",
+            "Design groups around the content they should see, not around the org chart. \"Finance — confidential\" is a useful group; \"Finance\" is only useful if everyone in Finance genuinely shares one clearance and one set of collections."
+          ],
+          "points": [
+            "Roles ship fixed: Admin, ML Engineer, Data Engineer, and Consumer, in descending order of privilege. You link them to groups rather than creating new ones.",
+            "Clearance is the most permissive across a user's roles: someone in both an Admin group and a Consumer group is an admin.",
+            "Linked workspaces decide which agents a member sees in the consumer dashboard. The Playground is not filtered this way — it shows every workspace to whoever can open it.",
+            "The group list shows classification, parent group, user count, roles, workspaces, and collections in one row, which makes it the fastest place to audit who can see what.",
+            "Fixed system groups exist to keep the platform bootstrapped and should be left alone unless you know why you are changing them.",
+            "Deleting or re-scoping a group changes access for every member at once. Prefer moving users between groups over editing a group that others depend on."
+          ],
+          "screenshots": [
+            {
+              "id": "security-groups-list",
+              "caption": "The Security Groups table with classification chips, roles, linked workspaces, and granted collections.",
+              "alt": "The Security Groups table with classification chips, roles, linked workspaces, and granted collections."
+            },
+            {
+              "id": "security-group-form",
+              "caption": "The group form: classification level and parent group above the linked workspaces, roles, and document collections.",
+              "alt": "The group form: classification level and parent group above the linked workspaces, roles, and document collections."
+            }
+          ]
+        },
+        {
+          "id": "governance",
+          "title": "Clearance & document collections",
+          "summary": "Two independent filters run on every retrieval: how sensitive a document is, and which collection it belongs to. Both are enforced in the database.",
+          "body": [
+            "This is the part of Vantage that most deserves a careful read, because it is the part that decides whether a confidential document can end up in someone's chat window.",
+            "Every document is stamped by the pipeline that indexed it with a classification — UNCLASSIFIED, INTERNAL, CONFIDENTIAL, SECRET, or TOP_SECRET — and written into exactly one document collection. Those two stamps are what the platform matches against the person asking.",
+            "On the reader's side, classification is a ceiling: a user's level is the highest classification of any group they belong to, and they can read documents at that level and below. Collections are a whitelist: the union of every collection granted to their groups, and retrieval only ever touches those. Both checks run together — being cleared for SECRET does not help if the document sits in a collection you were never granted.",
+            "Neither check happens in the agent. Retrieval runs under a restricted database role with row-level security, so the filtering is applied by Postgres as the rows are read — and the graph and tabular paths apply the same two filters in their own queries. There is no prompt, no tool call, and no API parameter that can widen it."
+          ],
+          "points": [
+            "Collections fail closed, and this surprises people: a user whose groups grant no collections retrieves nothing at all. There is deliberately no \"no grants means everything\" rule. If a working agent returns nothing for one person, check their group's collection grants first.",
+            "Classification also fails closed — a user with no groups, and therefore no level, is treated as UNCLASSIFIED and sees only the least sensitive material.",
+            "Documents that belong to no collection are unreachable by anyone. Every pipeline should name a collection deliberately.",
+            "Set both on the pipeline, in its settings on the pipeline canvas — the Collection field there also creates, renames, and deletes collections. Grant the collections to groups here.",
+            "Both stamps are applied when documents are written, so changing a pipeline's classification or collection governs the next run only. Re-run with the reingest policy if existing documents need restamping.",
+            "Use collections for \"which body of content\", classification for \"how sensitive\". Modelling sensitivity as separate collections works until someone needs two levels of one body of content, and then it does not.",
+            "A practical check before going live: sign in as a representative user of each group and ask the questions you expect them to ask. It is the only way to see the narrowing in action, and it takes minutes."
+          ],
+          "screenshots": [
+            {
+              "id": "security-classification-levels",
+              "caption": "Classification chips across the five levels as shown on the groups table.",
+              "alt": "Classification chips across the five levels as shown on the groups table."
+            },
+            {
+              "id": "security-collections-modal",
+              "caption": "The document collections dialog, opened from a group's linked collections or from a pipeline's settings.",
+              "alt": "The document collections dialog, opened from a group's linked collections or from a pipeline's settings."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "config-settings",
+      "title": "Config & Settings",
+      "group": "Administer",
+      "activeIds": ["config"],
+      "status": "complete",
+      "summary": "Platform-wide plumbing: outbound mail, alerting thresholds, and the application log.",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Config & Settings overview",
+          "activeIds": ["config"],
+          "summary": "Two admin surfaces — Settings for how the platform talks to you, Logging for what it has been doing.",
+          "body": [
+            "Almost everything in Vantage is configured where it is used: retrieval on the agent canvas, chunking on the pipeline canvas, credentials on the provider. What is left over is here — the platform-level plumbing that has no natural home elsewhere."
+          ],
+          "points": [
+            "Settings holds SMTP and alert notifications. Both are global, not per workspace.",
+            "Logging is the raw application log, for when a run or a chat misbehaved and you need the underlying error.",
+            "Both are admin surfaces."
+          ]
+        },
+        {
+          "id": "settings",
+          "title": "Settings",
+          "activeIds": ["settings"],
+          "summary": "SMTP for outbound mail, and the thresholds that decide when Vantage tells you something is wrong.",
+          "body": [
+            "Two tabs. SMTP settings configures the mail server used for user invites and alert emails — host, port, credentials, and the from address. Without it, invites cannot be delivered.",
+            "Notification settings is the master switch for system messaging. Add receiver email addresses, choose whether thresholds are measured over the current day, week, or month, then set per-agent limits for tokens in, tokens out, and average latency. A breach raises a message in the bell drawer and emails the receivers; each event notifies once and only repeats if the next period is still over."
+          ],
+          "points": [
+            "No receivers means alerting is off entirely — this is the on/off switch.",
+            "Leave a threshold cell blank to skip that metric for that agent. Token thresholds compare against the largest single turn in the interval, not the average.",
+            "Failed pipeline runs always notify while receivers are configured, regardless of thresholds.",
+            "Checks run every five minutes, so alerts are prompt but not instant.",
+            "Alerting depends on SMTP for email; the bell drawer works without it.",
+            "The Demo data tab is not available yet."
+          ],
+          "screenshots": [
+            {
+              "id": "settings-notifications",
+              "caption": "The Notification settings tab: receivers, measurement interval, and the per-agent threshold matrix.",
+              "alt": "The Notification settings tab: receivers, measurement interval, and the per-agent threshold matrix."
+            }
+          ]
+        },
+        {
+          "id": "logs",
+          "title": "Logging",
+          "activeIds": ["logs"],
+          "summary": "The application log, newest first, filterable by level, text, and date.",
+          "body": [
+            "This is Vantage's own log — the same rows the pipeline run trace surfaces per run, but unfiltered and across the whole platform. Filter by level (info, warning, error), search the message text, and bound it with a From and To date; results are paged with a total count."
+          ],
+          "points": [
+            "Each row carries a timestamp, level, source component, and message — the source is what tells you whether a failure came from ingestion, retrieval, or a provider call.",
+            "Start here when something failed without a useful message in the UI: the upstream error text almost always reached this log.",
+            "For a specific pipeline run, the run trace on the Pipelines page is the better view — it scopes the same rows to that run and adds per-document detail.",
+            "This is a diagnostic log, not a user audit trail: it records what the system did, not who clicked what."
+          ],
+          "screenshots": [
+            {
+              "id": "settings-logs",
+              "caption": "The Logging page with the level, message, and date filters above the log table.",
+              "alt": "The Logging page with the level, message, and date filters above the log table."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "skills": [
+    {
+      "key": "sql",
+      "icon": "frontend/src/lib/assets/skillsicons/sql.png",
+      "required_config_keys": [
+        {
+          "key": "driver_type",
+          "display_label": "Driver Type",
+          "description": "Select the type of database you want to connect to.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "postgresql", "display_label": "PostgreSQL"},
+            {"key": "mysql", "display_label": "MySQL"},
+            {"key": "snowflake", "display_label": "Snowflake"},
+            {"key": "oracle", "display_label": "Oracle Database"}
+          ]
+        },
+        {
+          "key": "connection_string",
+          "display_label": "Connection String",
+          "description": "The connection string for the database, e.g. postgresql://user:pass@host:5432/db, mysql://user:pass@host:3306/db, snowflake://user:pass@account_identifier/db/schema?warehouse=WH, oracle://user:pass@host:1521/?service_name=SVC.",
+          "field_type": "text"
+        },
+        {
+          "key": "query_tables",
+          "display_label": "Query Tables",
+          "description": "Which tables/views willl be queried (comma-separated)",
+          "field_type": "text"
+        }
+      ],
+      "optional_config_keys": [
+        {
+          "key": "train_samples",
+          "display_label": "Samples for Training",
+          "description": "Sample rows pulled per table by Train Now (default: 5, max 25). Live queries never sample the database — they use the schema and the cached training summary.",
+          "field_type": "numeric"
+        },
+        {
+          "key": "max_rows",
+          "display_label": "Max Rows Returned",
+          "description": "Maximum number of rows returned by the SQL query tool (default: 100, cap: 500).",
+          "field_type": "numeric"
+        },
+        {
+          "key": "timeout_seconds",
+          "display_label": "Query Timeout Seconds",
+          "description": "Maximum runtime for each SQL query tool call (default: 30, cap: 120).",
+          "field_type": "numeric"
+        }
+      ]
+    },
+    {
+      "key": "mcp",
+      "icon": "frontend/src/lib/assets/skillsicons/mcp.png",
+      "required_config_keys": [
+        {
+          "key": "server_url",
+          "display_label": "Server URL",
+          "description": "Remote MCP server endpoint. For mem0 use https://mcp.mem0.ai/sse; many vendors expose /mcp (Streamable HTTP) or /sse (SSE).",
+          "field_type": "text"
+        },
+        {
+          "key": "transport",
+          "display_label": "Transport",
+          "description": "Wire protocol the server speaks. Streamable HTTP is the newer MCP default; SSE is the legacy fallback most cloud servers (including mem0) still expose.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "streamable_http", "display_label": "Streamable HTTP"},
+            {"key": "sse", "display_label": "SSE (legacy)"}
+          ]
+        }
+      ],
+      "optional_config_keys": [
+        {
+          "key": "auth_scheme",
+          "display_label": "Auth Scheme",
+          "description": "How the API key (below) is sent. 'Bearer' adds 'Authorization: Bearer <key>'. 'None' omits the Authorization header entirely.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "bearer", "display_label": "Bearer"},
+            {"key": "none", "display_label": "None"}
+          ]
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Secret used by the chosen auth scheme. Stored on the skill row (matches the existing SQL skill convention).",
+          "field_type": "password"
+        },
+        {
+          "key": "request_timeout_seconds",
+          "display_label": "Request Timeout Seconds",
+          "description": "Per-MCP-call timeout in seconds. Default 30, cap 120.",
+          "field_type": "numeric"
+        },
+        {
+          "key": "tool_allowlist",
+          "display_label": "Tool Allowlist (comma-separated)",
+          "description": "Tools exposed to the agent. Click 'Discover' to populate this from the live MCP server, then trim the list to taste before saving.",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "memory",
+      "icon": "frontend/src/lib/assets/skillsicons/memory.png",
+      "required_config_keys": [
+        {
+          "key": "message_threshold",
+          "display_label": "Message Threshold",
+          "description": "Summarise conversation history once the number of trimmable messages (user / assistant / tool) exceeds this threshold. Trigger fires before the AgentDrawer's hard cap kicks in.",
+          "field_type": "numeric"
+        }
+      ],
+      "optional_config_keys": []
+    },
+    {
+      "key": "web",
+      "icon": "frontend/src/lib/assets/skillsicons/web.png",
+      "required_config_keys": [
+        {
+          "key": "service_type",
+          "display_label": "Choose Web Search Service",
+          "description": "Backend that runs the search. SearXNG and Tavily are wired up; DuckDuckGo is a placeholder.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "searxng", "display_label": "SearXNG"},
+            {"key": "tavily", "display_label": "Tavily"}
+          ]
+        }
+      ],
+      "optional_config_keys": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Root of your SearXNG instance, e.g. https://searx.example.org. The skill posts to {base_url}/search.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Tavily: your account API key (sent as 'Authorization: Bearer <key>'). SearXNG: only needed if your instance sits behind an auth proxy.",
+          "field_type": "password"
+        },
+        {
+          "key": "max_results",
+          "display_label": "Max Results Returned",
+          "description": "Maximum number of search hits handed back to the agent (default 8, cap 25).",
+          "field_type": "numeric"
+        },
+        {
+          "key": "timeout_seconds",
+          "display_label": "Request Timeout Seconds",
+          "description": "Per-search-call timeout in seconds (default 15, cap 60).",
+          "field_type": "numeric"
+        },
+        {
+          "key": "default_language",
+          "display_label": "Default Language",
+          "description": "SearXNG 'language' parameter, e.g. 'en', 'en-US', 'all'. Default 'en'.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "safesearch",
+          "display_label": "Safe Search",
+          "description": "0 = off, 1 = moderate, 2 = strict. Default 1.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "0", "display_label": "Off"},
+            {"key": "1", "display_label": "Moderate"},
+            {"key": "2", "display_label": "Strict"}
+          ],
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "engines",
+          "display_label": "Engines (comma-separated)",
+          "description": "Pin the search to specific SearXNG upstream engines, e.g. 'google,duckduckgo,bing,wikipedia'. Public mirrors otherwise rotate through whatever engines are loaded, including a lot of low-quality ones — naming engines makes hit quality predictable. Leave blank to use the instance's default.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "categories",
+          "display_label": "Categories (comma-separated)",
+          "description": "Restrict results to these SearXNG categories. Valid values: general, news, it, science, social_media, images, videos, files, music, map. Default: general. Pick 'news' for time-sensitive workflows.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "disabled_engines",
+          "display_label": "Disabled Engines (comma-separated)",
+          "description": "Engines to explicitly turn OFF for this skill, e.g. 'pinterest,pinterest-images'. Mirrors the per-instance settings panel — some public mirrors honour disable but not enable, so use this to drop noise from the default engine mix.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "enabled_plugins",
+          "display_label": "Enabled Plugins (comma-separated)",
+          "description": "Optional SearXNG plugins to enable for every request, e.g. 'self_information,hash_plugin'. Most installs need none; leave blank unless your instance documents specific plugins worth enabling.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "disabled_plugins",
+          "display_label": "Disabled Plugins (comma-separated)",
+          "description": "Plugins to turn OFF for every request. The 'answerers' plugins on public mirrors sometimes hijack the result list with weak built-in answers; disabling them often improves hit quality noticeably.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["searxng"]}
+        },
+        {
+          "key": "default_topic",
+          "display_label": "Default Topic",
+          "description": "Tavily 'topic' parameter. 'general' for most queries; 'news' biases ranking toward recent news outlets and works well with the time_range tool arg.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "general", "display_label": "general"},
+            {"key": "news", "display_label": "news"}
+          ],
+          "visible_when": {"service_type": ["tavily"]}
+        },
+        {
+          "key": "default_search_depth",
+          "display_label": "Default Search Depth",
+          "description": "Per-call default; the LLM can override with the tool arg. 'basic' costs ~1 credit, 'advanced' ~2 and pulls more context.",
+          "field_type": "dropdown",
+          "options": [
+            {"key": "basic", "display_label": "basic (1 credit)"},
+            {"key": "advanced", "display_label": "advanced (2 credits)"}
+          ],
+          "visible_when": {"service_type": ["tavily"]}
+        },
+        {
+          "key": "include_domains",
+          "display_label": "Include Domains (comma-separated)",
+          "description": "Restrict Tavily results to these hostnames, e.g. 'wikipedia.org,arxiv.org'. Leave blank for unrestricted search. The LLM can override per-call when the question warrants pinning to a specific source.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["tavily"]}
+        },
+        {
+          "key": "exclude_domains",
+          "display_label": "Exclude Domains (comma-separated)",
+          "description": "Drop results from these hostnames, e.g. 'pinterest.com,reddit.com'. The LLM can override per-call.",
+          "field_type": "text",
+          "visible_when": {"service_type": ["tavily"]}
+        }
+      ]
+    }
+  ]
+}

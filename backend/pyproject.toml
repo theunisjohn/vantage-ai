@@ -1,0 +1,75 @@
+[project]
+name = "vantage-backend"
+version = "0.1.0"
+description = "Backend MVP scaffold for Vantage."
+authors = [{ name = "John Theunis" }]
+requires-python = ">=3.12,<3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "sqlmodel>=0.0.22,<1.0",
+    "pydantic-settings>=2.4,<3.0",
+    "pgvector (>=0.3,<1.0)",
+    "python-dotenv>=1.0,<2.0",
+    "passlib[bcrypt]>=1.7.4,<2.0",
+    "bcrypt>=4.0,<4.1",
+    "pyarrow (>=23.0.1,<24.0.0)",
+    "pypdf (>=5.4.0,<6.0.0)",
+    "python-docx (>=1.2.0,<2.0.0)",
+    "openpyxl (>=3.1.5,<4.0.0)",
+    "sentence-transformers (>=5.3.0,<6.0.0)",
+    "neo4j (>=6.1.0,<7.0.0)",
+    "secrets-vault (>=0.4.0,<0.5.0)",
+    "asyncpg (>=0.31.0,<0.32.0)",
+    "psycopg[binary] (>=3.2,<4.0)",
+    "asyncmy (>=0.2.10,<0.3.0)",
+    "oracledb (>=2.4,<4.0)",
+    "python-jose[cryptography] (>=3.3,<4.0)",
+    "email-validator (>=2.0,<3.0)",
+    "pydantic (>=2.12.5,<3.0.0)",
+    "greenlet (>=3.4.0,<4.0.0)",
+    "httpx (>=0.27,<1.0)",
+    "openai (>=2.26.0,<3.0.0)",
+    "langchain-openai (>=1.2.2,<2.0.0)",
+    "azure-storage-blob (>=12.28.0,<13.0.0)",
+    "langdetect (>=1.0.9,<2.0.0)",
+    "pymupdf (>=1.24.0,<2.0.0)",
+    "pysbd (>=0.3,<0.4)",
+    "tiktoken (>=0.7,<1.0)",
+    "prefect (>=3.6.27,<4.0.0)",
+    "mlflow (>=3.11.1,<4.0.0)",
+    "rapidfuzz (>=3.9,<4.0)",
+    "nemoguardrails (>=0.11,<1.0)",
+    "mcp (>=1.2,<2.0)",
+    "boto3>=1.43.38",
+    "google-cloud-storage>=3.12.0",
+    "atlassian-python-api>=4.0.7",
+    "trafilatura>=2.1.0",
+    "playwright>=1.61.0",
+    "python-pptx>=1.0.2,<2.0.0",
+    "snowflake-sqlalchemy>=1.7,<2.0",
+    "torch>=2.2",
+]
+
+[tool.uv]
+package = false
+
+# Pull torch (a transitive dep of sentence-transformers) from PyTorch's CPU
+# wheel index on Linux — the default index ships CUDA-enabled wheels that drag
+# in the ~3.5 GB nvidia + triton GPU stack we never use in-container. macOS and
+# other platforms keep the default index (already CPU-only there).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[build-system]
+requires = ["uv_build>=0.11.13,<0.12.0"]
+build-backend = "uv_build"

@@ -1,0 +1,402 @@
+{
+  "providers": [
+    {
+      "key": "openai",
+      "label": "OpenAI",
+      "description": "Hosted OpenAI models for chat completions and embeddings.",
+      "icon": "frontend/src/lib/assets/llmprovider/openai.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('openai', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "OpenAI API key used for authenticated requests.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Optional custom API base URL for compatible gateways.",
+          "field_type": "url"
+        },
+        {
+          "key": "organization",
+          "display_label": "Organization",
+          "description": "Optional OpenAI organization identifier."
+        },
+        {
+          "key": "project",
+          "display_label": "Project",
+          "description": "Optional OpenAI project identifier."
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "azure_openai",
+      "label": "Azure AI Foundry",
+      "description": "Model deployments on an Azure AI Foundry resource, via its OpenAI-compatible v1 API.",
+      "icon": "frontend/src/lib/assets/llmprovider/azure_openai.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Deployment",
+          "description": "Deployment name as it appears in the Foundry portal (e.g. 'gpt-4.1' or 'gpt-4.1-prod'). Any model deployed to the resource works, OpenAI or not.",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('azure_openai', type)"
+        },
+        {
+          "key": "base_url",
+          "display_label": "Endpoint",
+          "description": "Foundry resource endpoint (e.g. https://my-resource.services.ai.azure.com). The backend appends /openai/v1 itself, so a pasted /openai/v1, /models or /api/projects/... path is normalised away.",
+          "field_type": "url"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Foundry resource API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "api_version",
+          "display_label": "API Version",
+          "description": "Defaults to 'preview'. Accepts 'preview' or a dated preview such as '2025-04-01-preview'; leave blank to use the GA surface. Classic dated versions (e.g. '2024-10-21') belong to the retired deployment-path API and are ignored."
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "anthropic",
+      "label": "Anthropic",
+      "description": "Anthropic Claude models for completion-style chat workflows.",
+      "icon": "frontend/src/lib/assets/llmprovider/anthropic.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('anthropic', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Anthropic API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Optional custom Anthropic-compatible API URL.",
+          "field_type": "url"
+        }
+      ],
+      "supported_model_types": [
+        "completion"
+      ],
+      "supports_model_listing": false
+    },
+    {
+      "key": "gemini",
+      "label": "Google Gemini",
+      "description": "Google Gemini APIs for generation and embedding workloads.",
+      "icon": "frontend/src/lib/assets/llmprovider/gemini.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('gemini', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Google AI Studio or Gemini API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Optional Gemini-compatible API base URL.",
+          "field_type": "url"
+        },
+        {
+          "key": "project_id",
+          "display_label": "Project ID",
+          "description": "Optional Google Cloud project for managed setups."
+        },
+        {
+          "key": "dimensions",
+          "display_label": "Embedding dimensions",
+          "description": "For embedding providers only. Gemini embedding models support a configurable output size — set one of the supported widths: 384, 768, 1024, or 1536. Leave blank to use the model's native dimension."
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "deepseek",
+      "label": "DeepSeek",
+      "description": "DeepSeek hosted models exposed through an OpenAI-style API surface.",
+      "icon": "frontend/src/lib/assets/llmprovider/deepseek.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('deepseek', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "DeepSeek API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "default_value": "https://api.deepseek.com/v1",
+          "description": "Optional DeepSeek-compatible API base URL.",
+          "field_type": "url"
+        }
+      ],
+      "supported_model_types": [
+        "completion"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "cohere",
+      "label": "Cohere",
+      "description": "Cohere models for generation, reranking, and embeddings.",
+      "icon": "frontend/src/lib/assets/llmprovider/cohere.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('cohere', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Cohere API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Optional regional or proxy API base URL.",
+          "field_type": "url"
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": false
+    },
+    {
+      "key": "grok",
+      "label": "Grok",
+      "description": "xAI Grok models for completion workloads.",
+      "icon": "frontend/src/lib/assets/llmprovider/grok.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('grok', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "xAI API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "default_value": "https://api.x.ai/v1",
+          "description": "Optional xAI-compatible API base URL.",
+          "field_type": "url"
+        }
+      ],
+      "supported_model_types": [
+        "completion"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "mistral",
+      "label": "Mistral",
+      "description": "Mistral-hosted models for completions and embeddings.",
+      "icon": "frontend/src/lib/assets/llmprovider/mistral.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('mistral', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Mistral API key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "default_value": "https://api.mistral.ai/v1",
+          "description": "Optional Mistral-compatible API base URL.",
+          "field_type": "url"
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "huggingface",
+      "label": "Hugging Face",
+      "description": "Hosted Hugging Face inference endpoints and hub-backed models.",
+      "icon": "frontend/src/lib/assets/llmprovider/huggingface.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('huggingface', type)"
+        },
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Hugging Face access token.",
+          "field_type": "password"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "default_value": "https://router.huggingface.co/v1",
+          "description": "Optional Hugging Face OpenAI-compatible router base URL.",
+          "field_type": "url"
+        },
+        {
+          "key": "provider",
+          "display_label": "Provider",
+          "description": "Optional inference provider name for routed requests."
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "ollama",
+      "label": "Ollama",
+      "description": "Locally hosted Ollama models for completions and embeddings.",
+      "icon": "frontend/src/lib/assets/llmprovider/ollama.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Model identifier to use for this provider (e.g. 'claude-sonnet-4-6').",
+          "field_type": "lookup",
+          "lookup_function": "list_llm_models('ollama', type)"
+        },
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Ollama server root (e.g. http://localhost:11434). A trailing /v1 or /api is also accepted — the backend normalises it per endpoint (chat completions use /v1, embeddings use /api).",
+          "field_type": "url"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "api_key",
+          "display_label": "API Key",
+          "description": "Optional API key when Ollama is fronted by an authenticated gateway.",
+          "field_type": "password"
+        }
+      ],
+      "supported_model_types": [
+        "completion",
+        "embedding"
+      ],
+      "supports_model_listing": true
+    },
+    {
+      "key": "local",
+      "label": "Built-in",
+      "description": "In-process embedding models (all-MiniLM-L6-v2) that run on the host with no API key or server.",
+      "icon": "frontend/src/lib/assets/llmprovider/local.png",
+      "required_config_fields": [
+        {
+          "key": "model_name",
+          "display_label": "Model",
+          "description": "Sentence-Transformers model id (e.g. 'all-MiniLM-L6-v2'). Any Hugging Face hub id is also accepted.",
+          "field_type": "lookup",
+          "default_value": "all-MiniLM-L6-v2",
+          "lookup_function": "list_llm_models('local', type)"
+        }
+      ],
+      "optional_config_fields": [
+        {
+          "key": "device",
+          "display_label": "Device",
+          "description": "Optional Torch device to run on (e.g. 'cpu', 'cuda', 'mps'). Defaults to auto-detect."
+        }
+      ],
+      "supported_model_types": [
+        "embedding"
+      ],
+      "supports_model_listing": true
+    }
+  ]
+}

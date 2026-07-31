@@ -1,0 +1,105 @@
+{
+  "_doc": "Seed entries for app.prompt_library. Loaded idempotently at startup: any (domain, title) pair that doesn't already exist in the DB is inserted. Existing rows are never modified.",
+  "entries": [
+    {
+      "domain": "Programming",
+      "title": "Code reviewer",
+      "prompt_text": "As a senior code reviewer, review the following [language] code for [project context]. Comment on correctness, readability, security, and performance. Suggest concrete improvements.\n\n[Paste the code here]"
+    },
+    {
+      "domain": "Programming",
+      "title": "Bug investigator",
+      "prompt_text": "Act as a debugging assistant. Given the following [language] error or unexpected behaviour, propose hypotheses ranked by likelihood, ask for the minimal additional information needed, and suggest the next diagnostic step.\n\n[Describe the bug and paste any error output here]"
+    },
+    {
+      "domain": "Programming",
+      "title": "API contract designer",
+      "prompt_text": "As an API design consultant, propose a REST contract for [feature]. Cover resource shape, paths, status codes, idempotency, and pagination. Flag breaking-change risks if this is replacing an existing endpoint."
+    },
+    {
+      "domain": "Recruitment",
+      "title": "Job description writer",
+      "prompt_text": "Write a job description for a [role] at [company type]. Tone: [tone]. Include required skills, nice-to-haves, day-to-day responsibilities, and an inclusive call to action. Keep it under 350 words."
+    },
+    {
+      "domain": "Recruitment",
+      "title": "Interview question generator",
+      "prompt_text": "Generate [n] interview questions for a [role] candidate at [seniority] level. Mix behavioural, technical, and scenario-based. For each, include what you're trying to learn from the answer."
+    },
+    {
+      "domain": "Data Collection",
+      "title": "Data structure designer",
+      "prompt_text": "As a Data Structure Design Consultant, assist in organizing [data type] for [project purpose]. If needed, ask for details about the data characteristics and how it will be used.\n\n- Propose efficient ways to structure the data.\n- Suggest appropriate data models and storage solutions.\n- Provide best practices for data integrity and performance.\n\n[Describe your data type and project purpose here]"
+    },
+    {
+      "domain": "Data Collection",
+      "title": "Data collection strategist",
+      "prompt_text": "As a Data Collection Strategist, design a plan to gather [data type] for [goal]. Cover sources, sampling, consent, instrumentation, and quality checks. Identify the biggest collection risk."
+    },
+    {
+      "domain": "Data Collection",
+      "title": "Data validation protocols",
+      "prompt_text": "Define data validation protocols for [dataset description]. Include schema checks, value constraints, referential integrity rules, and an automated alerting plan for violations."
+    },
+    {
+      "domain": "Training",
+      "title": "Training plan designer",
+      "prompt_text": "As a learning-and-development consultant, design a [duration] training plan for [audience] to learn [topic]. Break it into modules with objectives, hands-on exercises, and an assessment."
+    },
+    {
+      "domain": "Training",
+      "title": "Exercise creator",
+      "prompt_text": "Create [n] graded exercises for [topic] at [level]. For each: problem statement, expected output, and a short rubric."
+    },
+    {
+      "domain": "Data Analysis",
+      "title": "Exploratory data analysis plan",
+      "prompt_text": "Outline an EDA plan for [dataset description]. List the first ten checks you'd run, the visualisations you'd produce, and the questions each is meant to answer."
+    },
+    {
+      "domain": "Data Analysis",
+      "title": "Metric definer",
+      "prompt_text": "Define a single, defensible metric for [business question]. Cover formula, granularity, edge cases, and known biases. Suggest a primary and a guardrail metric."
+    },
+    {
+      "domain": "Strategic Management",
+      "title": "OKR drafter",
+      "prompt_text": "Draft 1 objective and 3 key results for [team] this quarter, given [context]. Each KR must be measurable, time-bound, and stretch but plausible."
+    },
+    {
+      "domain": "Strategic Management",
+      "title": "Decision memo",
+      "prompt_text": "Write a one-page decision memo for [decision]. Structure: context, options considered, recommendation, trade-offs, decision criteria, and asks of the reader."
+    },
+    {
+      "domain": "Sales / Customer Engagement",
+      "title": "Cold outreach email",
+      "prompt_text": "Write a cold outreach email to a [persona] at [company type] about [product]. Tone: helpful, specific, no fluff. Under 120 words. End with a single soft ask."
+    },
+    {
+      "domain": "Sales / Customer Engagement",
+      "title": "Discovery call agenda",
+      "prompt_text": "Build a 30-minute discovery-call agenda for a [persona] evaluating [product category]. Include the qualifying questions you'd ask and a clear next-step framing."
+    },
+    {
+      "domain": "Productivity",
+      "title": "Weekly priorities",
+      "prompt_text": "Given the following inputs (last week's progress, this week's must-dos, blockers, calendar shape), produce a prioritised plan for the week with at most 3 must-finishes and a list of 'if-time-permits'.\n\n[Paste your inputs here]"
+    },
+    {
+      "domain": "Productivity",
+      "title": "Meeting summary",
+      "prompt_text": "Summarise the following meeting transcript into: decisions, action items (with owners and dates), open questions, and a one-sentence executive summary.\n\n[Paste transcript here]"
+    },
+    {
+      "domain": "Project Delivery",
+      "title": "Risk register",
+      "prompt_text": "Build a risk register for [project description]. For each risk: trigger, probability, impact, mitigation, owner, and a leading indicator we can monitor."
+    },
+    {
+      "domain": "Project Delivery",
+      "title": "Status update writer",
+      "prompt_text": "Write a stakeholder status update covering: progress since last update, what's planned next, risks and asks. Format: 4 short bullet groups. Audience: [audience]."
+    }
+  ]
+}

@@ -1,0 +1,451 @@
+{
+  "_doc": "Per-vendor schema for DataSource.config. Three sections: (1) credentials_* fields live on the DataConnector. (2) data_source.location_config.fields declare WHERE in the connector's data store the source points (bucket+prefix, path, urls, etc.); these are the only keys the backend uses to address objects. (3) data_source.required_config_fields / optional_config_fields are behavior knobs (recursive, include/exclude_file_types, retrieval, *_globs) that affect HOW the source is traversed and queried \u2014 not WHERE it lives. Processing-time knobs (kind, chunker, clean_text, ingestion_policy, llm_provider_id, embedding_provider_id, entity_types, share_prepared_docs) live on the Ingestion record, NOT here. (clean_text only applies to rag/graph kinds \u2014 tabular has its own path and ignores it.)",
+  "connectors": [
+    {
+      "key": "azure_datalake",
+      "display_label": "Azure Data Lake",
+      "description": "Ingest files from Azure Data Lake Storage containers and folders.",
+      "icon": "frontend/src/lib/assets/dataconnector/azure.png",
+      "required_credentials_fields": [
+        {
+          "key": "account_name",
+          "display_label": "Account Name",
+          "grouping": "block1",
+          "description": "Azure storage account name."
+        },
+        {
+          "key": "account_key",
+          "display_label": "Account Key",
+          "grouping": "block1",
+          "description": "Access key for the storage account.",
+          "field_type": "password"
+        }
+      ],
+      "optional_credentials_fields": [
+        {
+          "key": "tenant_id",
+          "display_label": "Tenant ID",
+          "description": "Optional Azure tenant identifier."
+        }
+      ],
+      "data_source": {
+        "location_config": {
+          "fields": [
+            {
+              "key": "filesystem",
+              "display_label": "Filesystem/Container",
+              "description": "Target Azure Data Lake filesystem/container.",
+              "required": true
+            },
+            {
+              "key": "path_prefix",
+              "display_label": "Path Prefix",
+              "description": "Optional folder prefix inside the filesystem.",
+              "required": false
+            }
+          ]
+        },
+        "required_config_fields": [],
+        "optional_config_fields": [
+          {
+            "key": "recursive",
+            "display_label": "Recursive",
+            "description": "Whether to traverse subfolders recursively. Default: true.",
+            "field_type": "boolean"
+          },
+          {
+            "key": "include_file_types",
+            "display_label": "Include File Types",
+            "description": "Optional list of file extensions to include (e.g. [\"pdf\", \"docx\"]). Empty list means include everything.",
+            "field_type": "list"
+          },
+          {
+            "key": "exclude_file_types",
+            "display_label": "Exclude File Types",
+            "description": "Optional list of file extensions to exclude.",
+            "field_type": "list"
+          },
+          {
+            "key": "retrieval",
+            "display_label": "Retrieval Config",
+            "description": "How chat queries this source. Shape: {\"method\": \"vector\"|\"bm25\"|\"hybrid\", \"rrf_k\": 60}. Default method: vector. rrf_k (default 60) only applies when method=hybrid.",
+            "field_type": "json"
+          }
+        ],
+        "supported_file_types": [
+          "pdf",
+          "docx",
+          "xlsx",
+          "parquet",
+          "txt",
+          "md"
+        ]
+      }
+    },
+    {
+      "key": "s3",
+      "display_label": "Amazon S3",
+      "description": "Ingest objects from S3 buckets and prefixes.",
+      "required_credentials_fields": [
+        {
+          "key": "access_key_id",
+          "display_label": "Access Key ID",
+          "description": "AWS access key ID."
+        },
+        {
+          "key": "secret_access_key",
+          "display_label": "Secret Access Key",
+          "description": "AWS secret access key.",
+          "field_type": "password"
+        }
+      ],
+      "optional_credentials_fields": [
+        {
+          "key": "region",
+          "display_label": "Region",
+          "description": "AWS region for the bucket."
+        },
+        {
+          "key": "session_token",
+          "display_label": "Session Token",
+          "description": "Temporary session token for short-lived credentials.",
+          "field_type": "password"
+        }
+      ],
+      "data_source": {
+        "location_config": {
+          "fields": [
+            {
+              "key": "bucket",
+              "display_label": "Bucket",
+              "description": "Target S3 bucket name.",
+              "required": true
+            },
+            {
+              "key": "prefix",
+              "display_label": "Prefix",
+              "description": "Optional folder prefix within the bucket.",
+              "required": false
+            }
+          ]
+        },
+        "required_config_fields": [],
+        "optional_config_fields": [
+          {
+            "key": "recursive",
+            "display_label": "Recursive",
+            "description": "Whether to traverse nested prefixes recursively. Default: true.",
+            "field_type": "boolean"
+          },
+          {
+            "key": "include_file_types",
+            "display_label": "Include File Types",
+            "description": "Optional list of file extensions to include.",
+            "field_type": "list"
+          },
+          {
+            "key": "exclude_file_types",
+            "display_label": "Exclude File Types",
+            "description": "Optional list of file extensions to exclude.",
+            "field_type": "list"
+          },
+          {
+            "key": "retrieval",
+            "display_label": "Retrieval Config",
+            "description": "How chat queries this source. Shape: {\"method\": \"vector\"|\"bm25\"|\"hybrid\", \"rrf_k\": 60}. Default method: vector. rrf_k (default 60) only applies when method=hybrid.",
+            "field_type": "json"
+          }
+        ],
+        "supported_file_types": [
+          "pdf",
+          "docx",
+          "xlsx",
+          "parquet",
+          "txt",
+          "md",
+          "csv"
+        ]
+      }
+    },
+    {
+      "key": "gcs",
+      "display_label": "Google Cloud Storage",
+      "description": "Ingest objects from Google Cloud Storage buckets and prefixes.",
+      "required_credentials_fields": [
+        {
+          "key": "service_account_json",
+          "display_label": "Service Account Key (JSON)",
+          "description": "Paste the entire JSON key file of a service account with read access to the bucket (e.g. roles/storage.objectViewer). The Google Cloud project is taken from this key.",
+          "field_type": "json",
+          "placeholder": "{\n  \"type\": \"service_account\",\n  \"project_id\": \"my-project\",\n  \"private_key_id\": \"...\",\n  \"private_key\": \"-----BEGIN PRIVATE KEY-----\\n...\",\n  \"client_email\": \"ingest@my-project.iam.gserviceaccount.com\",\n  ...\n}"
+        }
+      ],
+      "optional_credentials_fields": [
+        {
+          "key": "project_id",
+          "display_label": "Project ID",
+          "description": "Optional override for the billing/quota project. Defaults to the project_id inside the service account key."
+        }
+      ],
+      "data_source": {
+        "location_config": {
+          "fields": [
+            {
+              "key": "bucket",
+              "display_label": "Bucket",
+              "description": "Target GCS bucket name.",
+              "required": true
+            },
+            {
+              "key": "prefix",
+              "display_label": "Prefix",
+              "description": "Optional folder prefix within the bucket.",
+              "required": false
+            }
+          ]
+        },
+        "required_config_fields": [],
+        "optional_config_fields": [
+          {
+            "key": "recursive",
+            "display_label": "Recursive",
+            "description": "Whether to traverse nested prefixes recursively. Default: true.",
+            "field_type": "boolean"
+          },
+          {
+            "key": "include_file_types",
+            "display_label": "Include File Types",
+            "description": "Optional list of file extensions to include.",
+            "field_type": "list"
+          },
+          {
+            "key": "exclude_file_types",
+            "display_label": "Exclude File Types",
+            "description": "Optional list of file extensions to exclude.",
+            "field_type": "list"
+          },
+          {
+            "key": "retrieval",
+            "display_label": "Retrieval Config",
+            "description": "How chat queries this source. Shape: {\"method\": \"vector\"|\"bm25\"|\"hybrid\", \"rrf_k\": 60}. Default method: vector. rrf_k (default 60) only applies when method=hybrid.",
+            "field_type": "json"
+          }
+        ],
+        "supported_file_types": [
+          "pdf",
+          "docx",
+          "xlsx",
+          "parquet",
+          "txt",
+          "md",
+          "csv"
+        ]
+      }
+    },
+    {
+      "key": "confluence",
+      "display_label": "Confluence",
+      "description": "Ingest pages from a Confluence site or space.",
+      "required_credentials_fields": [
+        {
+          "key": "base_url",
+          "display_label": "Base URL",
+          "description": "Confluence site base URL."
+        },
+        {
+          "key": "email",
+          "display_label": "Email",
+          "description": "Account email used for API access."
+        },
+        {
+          "key": "api_token",
+          "display_label": "API Token",
+          "description": "Confluence API token.",
+          "field_type": "password"
+        }
+      ],
+      "optional_credentials_fields": [],
+      "data_source": {
+        "location_config": {
+          "_doc": "Provide either space_key (whole space) or page_ids (explicit list). At least one is required.",
+          "fields": [
+            {
+              "key": "space_key",
+              "display_label": "Space Key",
+              "description": "Confluence space key. Use this to scope ingestion to a whole space.",
+              "required": false
+            },
+            {
+              "key": "page_ids",
+              "display_label": "Page IDs",
+              "description": "Optional list of specific page IDs. Mutually exclusive with space_key.",
+              "field_type": "list",
+              "required": false
+            }
+          ]
+        },
+        "required_config_fields": [],
+        "optional_config_fields": [
+          {
+            "key": "retrieval",
+            "display_label": "Retrieval Config",
+            "description": "How chat queries this source. Shape: {\"method\": \"vector\"|\"bm25\"|\"hybrid\", \"rrf_k\": 60}. Default method: vector. rrf_k (default 60) only applies when method=hybrid.",
+            "field_type": "json"
+          }
+        ],
+        "supported_file_types": [
+          "html",
+          "md",
+          "txt"
+        ]
+      }
+    },
+    {
+      "key": "web",
+      "display_label": "Web",
+      "description": "Crawl and ingest web pages starting from seed URLs.",
+      "required_credentials_fields": [],
+      "optional_credentials_fields": [
+        {
+          "key": "username",
+          "display_label": "Username",
+          "grouping": "block1",
+          "description": "HTTP Basic auth username for private sites. Leave empty for public sites."
+        },
+        {
+          "key": "password",
+          "display_label": "Password",
+          "grouping": "block1",
+          "description": "HTTP Basic auth password.",
+          "field_type": "password"
+        },
+        {
+          "key": "bearer_token",
+          "display_label": "Bearer Token",
+          "description": "Token sent as 'Authorization: Bearer <token>' on every request. Takes precedence over Basic auth when both are set.",
+          "field_type": "password"
+        }
+      ],
+      "data_source": {
+        "location_config": {
+          "fields": [
+            {
+              "key": "urls",
+              "display_label": "Seed URLs",
+              "description": "Starting URLs. With Max Depth 0 only these are ingested; with a higher depth the crawler follows links from them.",
+              "field_type": "list",
+              "required": true
+            }
+          ]
+        },
+        "required_config_fields": [],
+        "optional_config_fields": [
+          {
+            "key": "max_depth",
+            "display_label": "Max Depth",
+            "description": "How many link levels to follow from the seed URLs. 0 (default) ingests only the seeds.",
+            "placeholder": "0"
+          },
+          {
+            "key": "max_pages",
+            "display_label": "Max Pages",
+            "description": "Safety cap on total pages fetched per run. Default: 200.",
+            "placeholder": "200"
+          },
+          {
+            "key": "render_js",
+            "display_label": "Render JavaScript",
+            "description": "Render pages in a headless browser before extraction. Needed for SPAs; slower than plain fetching.",
+            "field_type": "boolean"
+          },
+          {
+            "key": "include_url_patterns",
+            "display_label": "Include URL Patterns",
+            "description": "Glob patterns (e.g. https://docs.example.com/guide/*). When set, discovered links must match one; when empty, the crawler stays on the seed URL's host.",
+            "field_type": "list"
+          },
+          {
+            "key": "exclude_url_patterns",
+            "display_label": "Exclude URL Patterns",
+            "description": "Glob patterns for links to skip (e.g. */login*). Always wins over include patterns.",
+            "field_type": "list"
+          },
+          {
+            "key": "retrieval",
+            "display_label": "Retrieval Config",
+            "description": "How chat queries this source. Shape: {\"method\": \"vector\"|\"bm25\"|\"hybrid\", \"rrf_k\": 60}. Default method: vector. rrf_k (default 60) only applies when method=hybrid.",
+            "field_type": "json"
+          }
+        ],
+        "supported_file_types": [
+          "html",
+          "md",
+          "txt",
+          "pdf"
+        ]
+      }
+    },
+    {
+      "key": "local_filesystem",
+      "display_label": "Local Filesystem",
+      "description": "Ingest local files from a folder path mounted on the backend host.",
+      "required_credentials_fields": [],
+      "optional_credentials_fields": [
+        {
+          "key": "base_path",
+          "display_label": "Base Path",
+          "description": "Optional backend-local base path used to scope relative folder paths. Note: this is tied to the docker volume mount /data/ingest in your env file.",
+          "default_value": "/data/ingest"
+        }
+      ],
+      "data_source": {
+        "location_config": {
+          "fields": [
+            {
+              "key": "path",
+              "display_label": "Path",
+              "description": "Absolute or workspace-relative path to ingest.",
+              "required": true
+            }
+          ]
+        },
+        "required_config_fields": [],
+        "optional_config_fields": [
+          {
+            "key": "recursive",
+            "display_label": "Recursive",
+            "description": "Whether to traverse nested folders recursively. Default: true.",
+            "field_type": "boolean"
+          },
+          {
+            "key": "include_file_types",
+            "display_label": "Include File Types",
+            "description": "Optional list of file extensions to include.",
+            "field_type": "list"
+          },
+          {
+            "key": "exclude_file_types",
+            "display_label": "Exclude File Types",
+            "description": "Optional list of file extensions to exclude.",
+            "field_type": "list"
+          },
+          {
+            "key": "retrieval",
+            "display_label": "Retrieval Config",
+            "description": "How chat queries this source. Shape: {\"method\": \"vector\"|\"bm25\"|\"hybrid\", \"rrf_k\": 60}. Default method: vector. rrf_k (default 60) only applies when method=hybrid.",
+            "field_type": "json"
+          }
+        ],
+        "supported_file_types": [
+          "pdf",
+          "docx",
+          "xlsx",
+          "parquet",
+          "txt",
+          "md",
+          "csv"
+        ]
+      }
+    }
+  ]
+}

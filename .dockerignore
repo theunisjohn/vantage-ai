@@ -1,0 +1,33 @@
+# Keep the build context small and free of host-only / generated / secret
+# files. The image builds deps from lockfiles and bakes source explicitly.
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+.claude
+.DS_Store
+**/.DS_Store
+
+# Host env + generated state (regenerated at runtime / per deployment)
+.env
+.env.bak.*
+backend/.env
+
+# Secrets vault — generated per deployment on a volume, never baked in
+backend/master.key
+backend/secrets.yml.enc
+
+# Node / SvelteKit build artifacts (reinstalled + rebuilt in the image)
+frontend/node_modules
+frontend/.svelte-kit
+frontend/build
+
+# Local data + logs (postgres, mlflow, minio live in volumes)
+data
+backend/postgresql
+backend/mlflow.db
+db/neo4j/import
+
+# Python virtualenvs (image installs into the system interpreter)
+.venv
+backend/.venv

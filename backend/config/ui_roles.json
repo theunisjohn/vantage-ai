@@ -1,0 +1,99 @@
+{
+    "roles": [
+        {
+            "name": "Admin",
+            "clearance_level": 1,
+            "dashboard_route": "admin/dashboard",
+            "navitems": [
+                { "type": "divider", "name": "Overview"},
+                { "type": "navitem", "name": "Dashboard", "id": "dashboard", "path": "/admin/dashboard", "parent_id": null },
+                { "type": "divider", "name": "Build"},
+                { "type": "navitem", "name": "Knowledge", "id": "knowledge", "path": "/knowledge", "icon": "frontend/src/lib/assets/navitems/knowledge.png", "parent_id": null }, 
+                { "type": "navitem", "name": "Data Connectors", "id": "dataconnectors", "path": "/dataconnectors", "parent_id": "knowledge" },
+                { "type": "navitem", "name": "Data Sources", "id": "datasources", "path": "/datasources", "parent_id": "knowledge" },
+                { "type": "navitem", "name": "Pipelines", "id": "pipelines", "path": "/pipelines", "parent_id": null },
+                { "type": "navitem", "name": "Agent Builder", "id": "builder", "path": "/builder", "icon": "frontend/src/lib/assets/navitems/builder.png", "parent_id": null },
+                { "type": "navitem", "name": "Skills", "id": "agentskills", "path": "/agentskills", "parent_id": "builder" },
+                { "type": "navitem", "name": "Builder", "id": "agentbuilder", "path": "/agentbuilder", "parent_id": "builder" },   
+                { "type": "divider", "name": "Operate"},
+                { "type": "navitem", "name": "AI Providers", "id": "providers", "path": "/providers", "icon": "frontend/src/lib/assets/navitems/providers.png",  "parent_id": null },
+                { "type": "navitem", "name": "LLM", "id": "llm", "path": "/llm", "parent_id": "providers" },
+                { "type": "navitem", "name": "Embedding", "id": "embedding", "path": "/embedding", "parent_id": "providers" },
+                { "type": "navitem", "name": "Optimizer", "id": "experiments", "path": "/experiments", "icon": "frontend/src/lib/assets/navitems/experiments.png", "parent_id": null },
+                { "type": "navitem", "name": "Observability", "id": "experiments-observability", "path": "/experiments/observability", "parent_id": "experiments" },
+                { "type": "navitem", "name": "Experiments", "id": "experiments-sweeps", "path": "/experiments/sweeps", "parent_id": "experiments" },
+                { "type": "navitem", "name": "Playground", "id": "playground", "path": "/playground", "icon": "frontend/src/lib/assets/navitems/playground.png", "parent_id": null },
+                { "type": "divider", "name": "Admin"},
+                { "type": "navitem", "name": "Users & Security", "id": "admin", "path": "/admin", "icon": "frontend/src/lib/assets/navitems/admin.png", "parent_id": null },
+                { "type": "navitem", "name": "Users", "id": "users", "path": "/users", "parent_id": "admin" },
+                { "type": "navitem", "name": "Groups", "id": "groups", "path": "/groups", "parent_id": "admin" },
+                { "type": "navitem", "name": "Config & Settings", "id": "config", "path": "/config", "icon": "frontend/src/lib/assets/navitems/config.svg", "parent_id": null },
+                { "type": "navitem", "name": "Settings", "id": "settings", "path": "/settings", "parent_id": "config" },
+                { "type": "navitem", "name": "Logging", "id": "logs", "path": "/logs", "parent_id": "config" }
+            ],
+            "api_permissions": [ 
+                {"*": "*"}
+            ]
+        },
+        {
+            "name": "ML Engineer",
+            "dashboard_route": "mlengineer/dashboard",
+            "clearance_level": 2,
+            "navitems": [
+                { "type": "divider", "name": "Overview"},
+                { "type": "navitem", "name": "Dashboard", "id": "dashboard", "path": "/mlengineer/dashboard", "parent_id": null },
+                { "type": "divider", "name": "Build"},
+                { "type": "navitem", "name": "Knowledge", "id": "knowledge", "path": "/knowledge", "icon": "frontend/src/lib/assets/navitems/knowledge.png", "parent_id": null }, 
+                { "type": "navitem", "name": "Data Connectors", "id": "dataconnectors", "path": "/dataconnectors", "parent_id": "knowledge" },
+                { "type": "navitem", "name": "Data Sources", "id": "datasources", "path": "/datasources", "parent_id": "knowledge" },
+                { "type": "navitem", "name": "Pipelines", "id": "pipelines", "path": "/pipelines", "parent_id": null },
+                { "type": "navitem", "name": "Agent Builder", "id": "builder", "path": "/builder", "icon": "frontend/src/lib/assets/navitems/builder.png", "parent_id": null },
+                { "type": "navitem", "name": "Skills", "id": "agentskills", "path": "/agentskills", "parent_id": "builder" },
+                { "type": "navitem", "name": "Builder", "id": "agentbuilder", "path": "/agentbuilder", "parent_id": "builder" },   
+                { "type": "divider", "name": "Operate"},
+                { "type": "navitem", "name": "AI Providers", "id": "providers", "path": "/providers", "icon": "frontend/src/lib/assets/navitems/providers.png",  "parent_id": null },
+                { "type": "navitem", "name": "LLM", "id": "llm", "path": "/llm", "parent_id": "providers" },
+                { "type": "navitem", "name": "Embedding", "id": "embedding", "path": "/embedding", "parent_id": "providers" },
+                { "type": "navitem", "name": "Optimizer", "id": "experiments", "path": "/experiments", "icon": "frontend/src/lib/assets/navitems/experiments.png", "parent_id": null },
+                { "type": "navitem", "name": "Observability", "id": "experiments-observability", "path": "/experiments/observability", "parent_id": "experiments" },
+                { "type": "navitem", "name": "Experiments", "id": "experiments-sweeps", "path": "/experiments/sweeps", "parent_id": "experiments" },
+                { "type": "navitem", "name": "Playground", "id": "playground", "path": "/playground", "icon": "frontend/src/lib/assets/navitems/playground.png", "parent_id": null }
+             ],
+            "api_permissions": [ 
+                {"*": "*"}
+            ]
+        },
+        {
+            "name": "Data Engineer",
+            "dashboard_route": "dataengineer/dashboard",
+            "clearance_level": 3,
+            "navitems": [
+                { "type": "divider", "name": "Overview"},
+                { "type": "navitem", "name": "Dashboard", "id": "dashboard", "path": "/dataengineer/dashboard", "parent_id": null },
+                { "type": "divider", "name": "Build"},
+                { "type": "navitem", "name": "Knowledge", "id": "knowledge", "path": "/knowledge", "icon": "frontend/src/lib/assets/navitems/knowledge.png", "parent_id": null }, 
+                { "type": "navitem", "name": "Data Connectors", "id": "dataconnectors", "path": "/dataconnectors", "parent_id": "knowledge" },
+                { "type": "navitem", "name": "Data Sources", "id": "datasources", "path": "/datasources", "parent_id": "knowledge" },
+                { "type": "navitem", "name": "Pipelines", "id": "pipelines", "path": "/pipelines", "parent_id": null },
+                { "type": "divider", "name": "Operate"},
+                { "type": "navitem", "name": "Playground", "id": "playground", "path": "/playground", "icon": "frontend/src/lib/assets/navitems/playground.png", "parent_id": null }
+            ],
+            "api_permissions": [
+                {"*": "*"}
+            ]
+        },
+        {
+            "name": "Consumer",
+            "dashboard_route": "consumer/dashboard",
+            "clearance_level": 4,
+            "navitems": [
+                { "type": "navitem", "name": "Workspaces", "id": "workspaces", "path": "/workspaces", "parent_id": null }
+            ],
+            "api_permissions": [ 
+                {"*": "*"}
+            ]
+        }
+        
+    ]
+
+}
