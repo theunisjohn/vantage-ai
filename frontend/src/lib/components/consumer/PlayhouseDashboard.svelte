@@ -67,6 +67,12 @@
     return bubbleHues[i % bubbleHues.length];
   }
 
+  /** Keep thread titles short enough that the session list never needs to scroll sideways. */
+  const THREAD_LABEL_MAX = 25;
+  function shortLabel(label: string): string {
+    return label.length > THREAD_LABEL_MAX ? `${label.slice(0, THREAD_LABEL_MAX).trimEnd()}...` : label;
+  }
+
   let fileInput: HTMLInputElement | undefined = $state();
 
   function onFilesPicked(event: Event) {
@@ -158,8 +164,9 @@
                   class="session-pill"
                   class:active={chat.activeThreadId === thread.id}
                   onclick={() => chat.openThread(thread.id)}
+                  title={thread.label}
                 >
-                  <span class="session-label">{thread.label}</span>
+                  <span class="session-label">{shortLabel(thread.label)}</span>
                   <span class="session-time">{relativeTime(thread.last_used)}</span>
                 </button>
                 <button
@@ -271,10 +278,43 @@
                     </span>{/if}</div>
               </div>
             {:else if msg.role === 'assistant'}
+              {@const rating = chat.ratingFor(msg.id)}
               <div class="bubble-row">
                 <span class="peer-bubble" aria-hidden="true">{chat.activeWorkspace.name[0]?.toUpperCase()}</span>
-                <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                <div class="chat-bubble theirs markdown">{@html renderMarkdown(msg.content)}</div>
+                <div class="reply-stack">
+                  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+                  <div class="chat-bubble theirs markdown">{@html renderMarkdown(msg.content)}</div>
+                  <div class="thumbs" aria-label="Was this answer helpful?">
+                    <button
+                      type="button"
+                      class="thumb"
+                      class:on={rating === 1}
+                      aria-pressed={rating === 1}
+                      aria-label="Good answer"
+                      title="Good answer"
+                      disabled={chat.ratingBusy[msg.id]}
+                      onclick={() => void chat.rateMessage(msg.id, 1)}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M7 22V10m0 0 5-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.4l-1.8 9A2 2 0 0 1 18.2 22H7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="thumb"
+                      class:on={rating === 0}
+                      aria-pressed={rating === 0}
+                      aria-label="Bad answer"
+                      title="Bad answer"
+                      disabled={chat.ratingBusy[msg.id]}
+                      onclick={() => void chat.rateMessage(msg.id, 0)}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M17 2v12m0 0-5 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.4l1.8-9A2 2 0 0 1 5.8 2H17Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
               </div>
             {/if}
           {/each}
@@ -1091,6 +1131,63 @@
     background: var(--p-surface);
     border: 3px solid var(--p-line);
     border-bottom-left-radius: 8px;
+  }
+  /* The bubble's 72% cap moves onto the stack so the thumbs sit under the
+     bubble without widening the row. */
+  .reply-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    max-width: 72%;
+    min-width: 0;
+  }
+  .reply-stack .chat-bubble {
+    max-width: 100%;
+  }
+  .thumbs {
+    display: flex;
+    gap: 4px;
+    padding-left: 6px;
+    /* Idle thumbs stay out of the way; a recorded verdict always shows. */
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .bubble-row:hover .thumbs,
+  .thumbs:focus-within,
+  .thumbs:has(.thumb.on) {
+    opacity: 1;
+  }
+  .thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--p-line);
+    background: var(--p-surface);
+    color: var(--p-muted);
+    cursor: pointer;
+    transition: transform 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .thumb:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.06);
+    border-color: var(--p-blueberry);
+    color: var(--p-blueberry);
+  }
+  .thumb:disabled {
+    cursor: progress;
+    opacity: 0.55;
+  }
+  .thumb.on {
+    border-color: var(--p-mint);
+    background: var(--p-mint);
+    color: #fff;
+  }
+  .thumb.on:last-child {
+    border-color: var(--p-bubblegum);
+    background: var(--p-bubblegum);
   }
   .wiggle-cursor {
     display: inline-block;

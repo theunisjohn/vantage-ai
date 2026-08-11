@@ -10,6 +10,10 @@
  *
  * Supported: headings (#..######), bold, italic, inline `code`, fenced code
  * blocks, unordered/ordered lists, blockquotes, links, paragraphs, line breaks.
+ *
+ * One deliberate deviation from Markdown: a *loose* ordered list (items
+ * separated by blank lines) renders as bullets rather than numbers. See
+ * `looseOrderedItems` for why.
  */
 
 function escapeHtml(s: string): string {
@@ -63,6 +67,55 @@ function renderInline(escaped: string): string {
   return out;
 }
 
+const ORDERED_ITEM = /^\d+[.)]\s+/;
+
+/**
+ * Collect the line indices of ordered-list items that belong to a *loose* list
+ * — one whose items are separated by blank lines.
+ *
+ * Assistant answers very often come back in that shape, and the numbering there
+ * is noise: the items are separate blocks of prose, not a sequence. Those items
+ * are rendered as bullets instead. A tight ordered list (no blank lines between
+ * items) keeps its numbering.
+ *
+ * A run extends across blank lines and indented continuation lines; any other
+ * non-item line ends it.
+ */
+function looseOrderedItems(lines: string[]): Set<number> {
+  const loose = new Set<number>();
+
+  for (let i = 0; i < lines.length; i++) {
+    if (!ORDERED_ITEM.test(lines[i])) continue;
+
+    const run = [i];
+    let isLoose = false;
+    let blank = false;
+    let j = i + 1;
+    for (; j < lines.length; j++) {
+      const line = lines[j];
+      if (line.trim() === '') {
+        blank = true;
+        continue;
+      }
+      if (ORDERED_ITEM.test(line)) {
+        // A blank line since the previous item means the list is loose.
+        if (blank) isLoose = true;
+        blank = false;
+        run.push(j);
+        continue;
+      }
+      // Indented text continues the item above it; anything else ends the run.
+      if (/^\s+\S/.test(line)) continue;
+      break;
+    }
+
+    if (isLoose) for (const k of run) loose.add(k);
+    i = j - 1;
+  }
+
+  return loose;
+}
+
 /**
  * Render a Markdown string to sanitized HTML. Safe for `{@html}`.
  */
@@ -78,6 +131,7 @@ export function renderMarkdown(src: string | null | undefined): string {
   });
 
   const lines = text.split(/\r?\n/);
+  const loose = looseOrderedItems(lines);
   const html: string[] = [];
   let para: string[] = [];
   let listType: 'ul' | 'ol' | null = null;
@@ -95,8 +149,8 @@ export function renderMarkdown(src: string | null | undefined): string {
     }
   };
 
-  for (const rawLine of lines) {
-    const line = rawLine.trimEnd();
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index].trimEnd();
 
     // Restore a code block placeholder that occupies its own line.
     const blockMatch = line.match(/^ BLOCK(\d+) $/);
@@ -109,7 +163,9 @@ export function renderMarkdown(src: string | null | undefined): string {
 
     if (line.trim() === '') {
       flushPara();
-      closeList();
+      // An open list stays open: a blank line between items makes the list
+      // loose, not two lists (which would restart ordered numbering at 1).
+      // Every non-list branch below closes it.
       continue;
     }
 
@@ -145,14 +201,15 @@ export function renderMarkdown(src: string | null | undefined): string {
       continue;
     }
 
-    // Ordered list item
+    // Ordered list item. Loose lists drop their numbering and use bullets.
     const ol = line.match(/^\d+[.)]\s+(.*)$/);
     if (ol) {
       flushPara();
-      if (listType !== 'ol') {
+      const tag = loose.has(index) ? 'ul' : 'ol';
+      if (listType !== tag) {
         closeList();
-        html.push('<ol>');
-        listType = 'ol';
+        html.push(`<${tag}>`);
+        listType = tag;
       }
       html.push(`<li>${renderInline(escapeHtml(ol[1]))}</li>`);
       continue;

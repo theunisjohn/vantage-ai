@@ -8,6 +8,9 @@ from ....orm.models.llm import PromptStore
 from ....orm.models.workspace import Workspace, WorkspacePromptStore
 from ....orm.pydantic.prompt import PromptResponse
 
+# Roles a workspace→prompt link can carry (WorkspacePromptStore.prompt_type).
+VALID_PROMPT_TYPES = {"system", "preamble", "classifier"}
+
 
 async def _get_prompt_or_404(db: AsyncSession, prompt_id: uuid.UUID) -> PromptStore:
     row = (
@@ -52,6 +55,29 @@ async def _load_workspace_ids(
 async def _sync_workspace_links(
     db: AsyncSession, prompt_id: uuid.UUID, workspace_ids: list[uuid.UUID],
 ) -> None:
+    """Replace this prompt's workspace links, keeping each surviving link's
+    role.
+
+    ``prompt_type`` lives on the link, not the prompt, and this delete/insert
+    spans *every* workspace the prompt is used by. Re-inserting without the
+    existing role let the ``server_default`` reset it to "system", so linking a
+    prompt to one workspace silently demoted its classifier/preamble role in
+    all the others.
+    """
+    # Columns, not entities: loading ORM instances here would leave them in the
+    # identity map, and the bulk delete below doesn't evict them — the
+    # re-inserted rows would then collide with them on flush.
+    existing = {
+        wid: ptype
+        for wid, ptype in (
+            await db.execute(
+                select(
+                    WorkspacePromptStore.workspace_id,
+                    WorkspacePromptStore.prompt_type,
+                ).where(WorkspacePromptStore.prompt_store_id == prompt_id)
+            )
+        ).all()
+    }
     await db.execute(
         delete(WorkspacePromptStore).where(
             WorkspacePromptStore.prompt_store_id == prompt_id
@@ -62,7 +88,11 @@ async def _sync_workspace_links(
         if wid in seen:
             continue
         seen.add(wid)
-        db.add(WorkspacePromptStore(workspace_id=wid, prompt_store_id=prompt_id))
+        db.add(WorkspacePromptStore(
+            workspace_id=wid,
+            prompt_store_id=prompt_id,
+            prompt_type=existing.get(wid, "system"),
+        ))
 
 
 def _build_response(prompt: PromptStore, workspaces: list[uuid.UUID]) -> PromptResponse:
@@ -186,25 +216,40 @@ async def update_prompt(
 
 async def link_prompt_to_workspace(
     db: AsyncSession, prompt_id: uuid.UUID, workspace_id: uuid.UUID,
+    *,
+    prompt_type: str | None = None,
 ) -> PromptResponse:
     """Idempotently add a workspace→prompt link for an existing prompt without
     disturbing its other links. Used by the builder's 'Use Prompt' action now
     that the library and prompt store are one table — picking a prompt links it
-    rather than cloning it."""
+    rather than cloning it.
+
+    ``prompt_type`` sets the role for *this* workspace only; omitted, an
+    existing link keeps the role it already has."""
     row = await _get_prompt_or_404(db, prompt_id)
     await _validate_workspace_ids(db, [workspace_id])
-    exists = (
+    if prompt_type is not None and prompt_type not in VALID_PROMPT_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"prompt_type must be one of {sorted(VALID_PROMPT_TYPES)}",
+        )
+    link = (
         await db.execute(
-            select(WorkspacePromptStore.prompt_store_id).where(
+            select(WorkspacePromptStore).where(
                 WorkspacePromptStore.prompt_store_id == prompt_id,
                 WorkspacePromptStore.workspace_id == workspace_id,
             )
         )
     ).scalar_one_or_none()
-    if exists is None:
-        db.add(
-            WorkspacePromptStore(workspace_id=workspace_id, prompt_store_id=prompt_id)
-        )
+    if link is None:
+        db.add(WorkspacePromptStore(
+            workspace_id=workspace_id,
+            prompt_store_id=prompt_id,
+            prompt_type=prompt_type or "system",
+        ))
+        await db.commit()
+    elif prompt_type is not None and link.prompt_type != prompt_type:
+        link.prompt_type = prompt_type
         await db.commit()
     linked = await _load_workspace_ids(db, row.id)
     return _build_response(row, linked)

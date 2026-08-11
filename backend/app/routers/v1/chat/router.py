@@ -3,7 +3,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -272,6 +272,10 @@ async def create_chat_stream_endpoint(
                         attachments=body.attachments,
                     )
                     result_holder.append(r)
+            except HTTPException as exc:
+                # The runner translates provider faults into 502s; forward the
+                # detail alone so the client isn't shown a "502: " prefix.
+                error_holder.append(str(exc.detail))
             except Exception as exc:  # noqa: BLE001
                 error_holder.append(str(exc))
             finally:
@@ -284,8 +288,12 @@ async def create_chat_stream_endpoint(
             try:
                 event = await asyncio.wait_for(q.get(), timeout=120.0)
             except asyncio.TimeoutError:
+                # The runner task is still alive and may yet commit its answer,
+                # so end the stream here rather than falling through to the
+                # result handling below (which would emit a second terminal
+                # event on the same connection).
                 yield _sse("error", {"detail": "Agent timed out."})
-                break
+                return
 
             if event.get("type") == "done":
                 break

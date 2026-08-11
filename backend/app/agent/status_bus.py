@@ -43,8 +43,17 @@ def close_channel(thread_id: uuid.UUID) -> None:
     """Sentinel: push a 'done' event and remove the queue. Called after the
     runner returns so the SSE reader knows to stop."""
     q = _queues.pop(thread_id, None)
-    if q is not None:
+    if q is None:
+        return
+    # The sentinel must land: dropping it on a full queue leaves the SSE
+    # reader blocking until its 120s timeout even though the turn is over.
+    # A status event we discard here has already been superseded anyway.
+    while True:
         try:
             q.put_nowait({"type": "done"})
+            return
         except asyncio.QueueFull:
-            pass
+            try:
+                q.get_nowait()
+            except asyncio.QueueEmpty:  # drained concurrently; retry the put
+                pass

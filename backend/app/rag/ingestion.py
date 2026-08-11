@@ -92,6 +92,18 @@ def _as_list(value: object) -> list[str]:
     return [str(v) for v in value] if isinstance(value, list) else []
 
 
+def _resolve_local_path(base_path: str, target_path: str) -> Path:
+    """Join a data source path onto the connector base path.
+
+    A leading slash on the target path is treated as "relative to the base
+    path" rather than as an absolute path, so `/docs` under base `/data`
+    resolves to `/data/docs`. Without a base path the target is used as-is.
+    """
+    if not base_path:
+        return Path(target_path)
+    return Path(base_path) / target_path.lstrip("/\\")
+
+
 def _filter_ext(name: str, include: list[str], exclude: list[str]) -> bool:
     ext = Path(name).suffix.lower().lstrip(".")
     inc = {e.lower().lstrip(".") for e in include if e}
@@ -257,9 +269,7 @@ async def _fetch_local(
     include = _as_list(ds_cfg.get("include_file_types"))
     exclude = _as_list(ds_cfg.get("exclude_file_types"))
 
-    raw_path = Path(target_path)
-    if not raw_path.is_absolute() and base_path:
-        raw_path = Path(base_path) / raw_path
+    raw_path = _resolve_local_path(base_path, target_path)
     logger.log(f"local: scanning path={raw_path} recursive={recursive} include={include} exclude={exclude}")
     fetch_event(
         "source_scan",
@@ -729,9 +739,7 @@ async def _bytes_local(
     include = _as_list(ds_cfg.get("include_file_types"))
     exclude = _as_list(ds_cfg.get("exclude_file_types"))
 
-    raw_path = Path(target_path)
-    if not raw_path.is_absolute() and base_path:
-        raw_path = Path(base_path) / raw_path
+    raw_path = _resolve_local_path(base_path, target_path)
     if raw_path.is_file():
         candidates: list[Path] = [raw_path]
     elif not raw_path.exists():

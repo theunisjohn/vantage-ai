@@ -349,10 +349,43 @@
                   </span>{/if}</div>
             </div>
           {:else if msg.role === 'assistant'}
+            {@const rating = chat.ratingFor(msg.id)}
             <div class="row assistant">
               <span class="peer" aria-hidden="true">{chat.activeWorkspace.name[0]?.toUpperCase()}</span>
-              <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-              <div class="bubble assistant markdown">{@html renderMarkdown(msg.content)}</div>
+              <div class="reply-stack">
+                <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+                <div class="bubble assistant markdown">{@html renderMarkdown(msg.content)}</div>
+                <div class="thumbs" aria-label="Was this answer helpful?">
+                  <button
+                    type="button"
+                    class="thumb"
+                    class:on={rating === 1}
+                    aria-pressed={rating === 1}
+                    aria-label="Good answer"
+                    title="Good answer"
+                    disabled={chat.ratingBusy[msg.id]}
+                    onclick={() => void chat.rateMessage(msg.id, 1)}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M7 22V10m0 0 5-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.4l-1.8 9A2 2 0 0 1 18.2 22H7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="thumb"
+                    class:on={rating === 0}
+                    aria-pressed={rating === 0}
+                    aria-label="Bad answer"
+                    title="Bad answer"
+                    disabled={chat.ratingBusy[msg.id]}
+                    onclick={() => void chat.rateMessage(msg.id, 0)}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M17 2v12m0 0-5 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.4l1.8-9A2 2 0 0 1 5.8 2H17Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
             </div>
           {/if}
         {/each}
@@ -1089,6 +1122,59 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-bottom-left-radius: var(--radius-sm);
+  }
+  /* The bubble's width cap moves onto the stack so the thumbs sit under the
+     bubble without widening the row. */
+  .reply-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 76%;
+    min-width: 0;
+  }
+  .reply-stack .bubble {
+    max-width: 100%;
+  }
+  .thumbs {
+    display: flex;
+    gap: 2px;
+    padding-left: var(--space-2);
+    /* Idle thumbs stay out of the way; a recorded verdict always shows. */
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .row.assistant:hover .thumbs,
+  .thumbs:focus-within,
+  .thumbs:has(.thumb.on) {
+    opacity: 1;
+  }
+  .thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  }
+  .thumb:hover:not(:disabled) {
+    background: var(--color-surface-alt);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+  .thumb:disabled {
+    cursor: progress;
+    opacity: 0.55;
+  }
+  .thumb.on {
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+    border-color: color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
   .caret {
     color: var(--color-accent);
