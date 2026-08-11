@@ -321,10 +321,43 @@
                 {/if}
               </article>
             {:else if msg.role === 'assistant'}
+              {@const rating = chat.ratingFor(msg.id)}
               <article class="passage agent">
                 <span class="speaker">{chat.activeWorkspace.name}</span>
                 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
                 <div class="passage-text markdown">{@html renderMarkdown(msg.content)}</div>
+                <div class="thumbs" aria-label="Was this answer helpful?">
+                  <button
+                    type="button"
+                    class="thumb"
+                    class:on={rating === 1}
+                    aria-pressed={rating === 1}
+                    aria-label="Good answer"
+                    title="Good answer"
+                    disabled={chat.ratingBusy[msg.id]}
+                    onclick={() => void chat.rateMessage(msg.id, 1)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M7 22V10m0 0 5-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.4l-1.8 9A2 2 0 0 1 18.2 22H7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                    </svg>
+                    <span>Apt</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="thumb"
+                    class:on={rating === 0}
+                    aria-pressed={rating === 0}
+                    aria-label="Bad answer"
+                    title="Bad answer"
+                    disabled={chat.ratingBusy[msg.id]}
+                    onclick={() => void chat.rateMessage(msg.id, 0)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M17 2v12m0 0-5 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.4l1.8-9A2 2 0 0 1 5.8 2H17Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                    </svg>
+                    <span>Amiss</span>
+                  </button>
+                </div>
               </article>
             {/if}
           {/each}
@@ -1077,6 +1110,48 @@
   .passage.agent .passage-text {
     font-family: var(--at-serif);
     font-size: 16px;
+  }
+  /* Editorial register: the verdict reads as a marginal note, not a widget. */
+  .thumbs {
+    display: flex;
+    gap: 14px;
+    margin-top: 10px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .passage.agent:hover .thumbs,
+  .thumbs:focus-within,
+  .thumbs:has(.thumb.on) {
+    opacity: 1;
+  }
+  .thumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--at-muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .thumb:hover:not(:disabled) {
+    color: var(--at-ink);
+  }
+  .thumb:disabled {
+    cursor: progress;
+    opacity: 0.55;
+  }
+  .thumb.on {
+    color: var(--at-accent);
+  }
+  .thumb.on:last-child {
+    color: var(--at-gold);
   }
   .quill {
     color: var(--at-accent);

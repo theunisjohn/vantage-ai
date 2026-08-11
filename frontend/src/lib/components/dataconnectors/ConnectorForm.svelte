@@ -149,7 +149,7 @@
   {#if selectedSpec}
     {#if requiredFields.length > 0}
       <div class="stack-3">
-        <h3 class="section-title">Required credentials</h3>
+        <h3 class="section-title">Required</h3>
         <div class="form-grid">
           {#each requiredFields as field (field.key)}
             {@const passwordSet = field.field_type === 'password' && isPasswordSet(field.key)}
@@ -215,7 +215,7 @@
 
     {#if optionalFields.length > 0}
       <div class="stack-3">
-        <h3 class="section-title">Optional credentials</h3>
+        <h3 class="section-title">Optional</h3>
         <div class="form-grid">
           {#each optionalFields as field (field.key)}
             {@const passwordSet = field.field_type === 'password' && isPasswordSet(field.key)}

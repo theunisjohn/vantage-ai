@@ -93,3 +93,21 @@ if [[ "${app_table_count//[[:space:]]/}" -eq 0 ]]; then
 else
   echo "app schema already has ${app_table_count// /} tables; skipping schema dumps"
 fi
+
+# Low-privilege role that retrieval transactions SET LOCAL ROLE into so the RLS
+# policies in runtime_schema_tables.sql actually apply — the app's connection
+# role owns the tables and would otherwise bypass RLS. NOLOGIN: only reachable
+# via SET ROLE. Roles and grants are cluster-level, so pg_dump leaves them out
+# of the schema dumps and they are provisioned here instead. Idempotent.
+echo "Creating RAG reader role in database '${postgres_db}'..."
+psql -v ON_ERROR_STOP=1 --dbname "${postgres_db}" <<'SQL'
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vantage_rag_reader') THEN
+    CREATE ROLE vantage_rag_reader NOLOGIN;
+  END IF;
+END $$;
+GRANT USAGE ON SCHEMA runtime TO vantage_rag_reader;
+GRANT SELECT ON runtime.chunks, runtime.documents TO vantage_rag_reader;
+-- Let the connecting role (which the app also connects as) SET ROLE into it.
+GRANT vantage_rag_reader TO CURRENT_USER;
+SQL

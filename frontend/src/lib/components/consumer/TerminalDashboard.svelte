@@ -315,10 +315,34 @@
                     </span>{/if}</span>
               </div>
             {:else if msg.role === 'assistant'}
+              {@const rating = chat.ratingFor(msg.id)}
               <div class="log-block">
                 <span class="log-origin">[{chat.activeWorkspace.name}]</span>
                 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
                 <div class="log-md markdown">{@html renderMarkdown(msg.content)}</div>
+                <div class="thumbs" aria-label="Was this answer helpful?">
+                  <span class="thumbs-label" aria-hidden="true">eval:</span>
+                  <button
+                    type="button"
+                    class="thumb"
+                    class:on={rating === 1}
+                    aria-pressed={rating === 1}
+                    aria-label="Good answer"
+                    title="Good answer"
+                    disabled={chat.ratingBusy[msg.id]}
+                    onclick={() => void chat.rateMessage(msg.id, 1)}
+                  >[+1]</button>
+                  <button
+                    type="button"
+                    class="thumb"
+                    class:on={rating === 0}
+                    aria-pressed={rating === 0}
+                    aria-label="Bad answer"
+                    title="Bad answer"
+                    disabled={chat.ratingBusy[msg.id]}
+                    onclick={() => void chat.rateMessage(msg.id, 0)}
+                  >[-1]</button>
+                </div>
               </div>
             {/if}
           {/each}
@@ -1000,6 +1024,47 @@
   .log-md {
     color: var(--t-text);
     font-size: 13px;
+  }
+  /* Verdict as a log annotation — monospace brackets, no chrome. */
+  .thumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .log-block:hover .thumbs,
+  .thumbs:focus-within,
+  .thumbs:has(.thumb.on) {
+    opacity: 1;
+  }
+  .thumbs-label {
+    color: var(--t-muted);
+  }
+  .thumb {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--t-muted);
+    cursor: pointer;
+    transition: color 0.12s ease;
+  }
+  .thumb:hover:not(:disabled) {
+    color: var(--t-text);
+  }
+  .thumb:disabled {
+    cursor: progress;
+    opacity: 0.55;
+  }
+  .thumb.on {
+    color: var(--t-green);
+  }
+  .thumb.on:last-child {
+    color: var(--t-red);
   }
   .log-steps {
     display: grid;

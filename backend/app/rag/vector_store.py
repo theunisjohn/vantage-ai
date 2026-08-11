@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.logger import get_logger
 from .rls import classification_scope as _classification_scope
-from .setup import embedding_column_name, ensure_embedding_column
+from .setup import embedding_column_name
 
 logger = get_logger("RAG/VECTOR_STORE")
 
@@ -43,7 +43,7 @@ async def store_embedding(
     chunk_id: uuid.UUID,
     embedding: list[float],
 ) -> None:
-    column = await ensure_embedding_column(await db.connection(), len(embedding))
+    column = embedding_column_name(len(embedding))
     await db.execute(
         text(f"UPDATE runtime.chunks SET {column} = :vec WHERE id = :id"),
         {"vec": _vec_literal(embedding), "id": chunk_id},
@@ -58,9 +58,9 @@ async def store_embeddings_batch(
     if not rows:
         return
     # All chunks from one ingestion share an embedder, so they share a width;
-    # create the column once, then write every row to it.
+    # resolve the column once, then write every row to it.
     dim = len(rows[0][1])
-    column = await ensure_embedding_column(await db.connection(), dim)
+    column = embedding_column_name(dim)
     for chunk_id, embedding in rows:
         if len(embedding) != dim:
             raise ValueError(

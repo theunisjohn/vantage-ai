@@ -32,6 +32,10 @@ export type StepChip =
 // Attachments (multimodal turns)
 // ---------------------------------------------------------------------------
 
+/** Give up on a silent SSE stream. Strictly longer than the server's own
+ *  120s per-event budget so a live-but-slow turn is never cut short here. */
+const STREAM_IDLE_TIMEOUT_MS = 180_000;
+
 export const MAX_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MB per file
 
@@ -155,6 +159,41 @@ export function threadLabelFromQuery(query: string): string {
   return (lastSpace > 30 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
 }
 
+/** Backend faults arrive as raw adapter text ("502: Anthropic api_key is
+ *  required", "Connection refused", …). Consumer shells are end-user surfaces,
+ *  so lead with a plain-language sentence and keep the technical detail in
+ *  parentheses for whoever admins the workspace. */
+const PROVIDER_HINTS: { test: RegExp; text: string }[] = [
+  {
+    test: /api[_ -]?key|unauthor|forbidden|invalid[_ -]?key|credential|401|403/,
+    text: "The AI provider wouldn't accept this workspace's credentials."
+  },
+  {
+    test: /rate[_ -]?limit|429|quota|billing|insufficient[_ -]?funds|credit/,
+    text: 'The AI provider is busy or out of quota right now.'
+  },
+  {
+    test: /timed out|timeout|deadline/,
+    text: 'The AI provider took too long to answer.'
+  },
+  {
+    test: /connect|network|unreachable|refused|dns|resolve|502|503|504/,
+    text: "The AI provider couldn't be reached."
+  },
+  {
+    test: /model|deployment|not found|404/,
+    text: "The configured model isn't available from the AI provider."
+  }
+];
+
+export function friendlyProviderError(raw: string): string {
+  // Strip the HTTP status FastAPI prefixes onto the detail ("502: …").
+  const detail = raw.replace(/^\d{3}:\s*/, '').trim();
+  const hint = PROVIDER_HINTS.find((h) => h.test.test(detail.toLowerCase()));
+  const lead = hint?.text ?? 'The AI provider had a problem.';
+  return detail ? `${lead} (${detail})` : lead;
+}
+
 async function readErrorMessage(resp: Response, fallback: string): Promise<string> {
   try {
     const body = await resp.json();
@@ -192,6 +231,14 @@ export class ConsumerChat {
 
   stepIndicators = $state<StepChip[]>([]);
   streamingText = $state<string>('');
+
+  /** ``{ assistant_message_id: 1 | 0 | null }`` — thumbs state for every reply
+   *  in the open thread. Rehydrated with the messages so historical replies
+   *  keep their verdict across reloads. */
+  ratings = $state<Record<string, number | null>>({});
+  /** Message ids with an in-flight rating PATCH, so the pair can't be
+   *  double-clicked into a state the server disagrees with. */
+  ratingBusy = $state<Record<string, boolean>>({});
 
   loadingThreads = $state(false);
   loadingMessages = $state(false);
@@ -232,6 +279,7 @@ export class ConsumerChat {
     this.activeWorkspaceId = workspaceId;
     this.activeThreadId = null;
     this.messages = [];
+    this.ratings = {};
     this.threads = [];
     await this.refreshThreads();
   }
@@ -262,14 +310,32 @@ export class ConsumerChat {
     if (this.activeThreadId === threadId) return;
     this.activeThreadId = threadId;
     this.messages = [];
+    this.ratings = {};
     await this.loadMessages(threadId);
   }
 
-  async loadMessages(threadId: string) {
-    this.loadingMessages = true;
-    this.errorMessage = null;
+  /** ``silent``: re-read a thread that is already on screen (the refresh after
+   *  a turn). It skips the loading placeholder — which would otherwise be
+   *  inserted above a bottom-pinned list and reflow it — and skips the scroll,
+   *  so no render flushes between the fetch landing and the caller clearing
+   *  its optimistic bubbles. That keeps the swap to a single frame. */
+  async loadMessages(threadId: string, opts: { silent?: boolean } = {}) {
+    if (!opts.silent) {
+      this.loadingMessages = true;
+      this.errorMessage = null;
+    }
     try {
-      const resp = await fetch(`/api/chat/threads/${threadId}/messages`);
+      // Ratings ride along in parallel — a serial second round trip here would
+      // reintroduce exactly the reload delay the silent path exists to avoid.
+      const [resp, ratingsResp] = await Promise.all([
+        fetch(`/api/chat/threads/${threadId}/messages`),
+        fetch(`/api/chat/threads/${threadId}/ratings`)
+      ]);
+      if (ratingsResp.ok) {
+        this.ratings = (await ratingsResp.json()) as Record<string, number | null>;
+      }
+      // A failed ratings fetch leaves the thumbs unlit rather than clearing
+      // them — the messages are what matter, and the next load retries.
       if (!resp.ok) {
         this.errorMessage = await readErrorMessage(resp, 'Failed to load messages.');
         return;
@@ -284,11 +350,50 @@ export class ConsumerChat {
           !(m.role === 'assistant' && !m.content) &&
           m.role !== 'system'
       );
-      await this.scrollToBottom();
+      if (!opts.silent) await this.scrollToBottom();
     } catch (err) {
       this.errorMessage = `Failed to load messages: ${err instanceof Error ? err.message : String(err)}`;
     } finally {
-      this.loadingMessages = false;
+      if (!opts.silent) this.loadingMessages = false;
+    }
+  }
+
+  /** Thumbs verdict for a reply: 1 good, 0 bad, null unrated. */
+  ratingFor(messageId: string): number | null {
+    return this.ratings[messageId] ?? null;
+  }
+
+  /** Record (or clear) a thumbs rating on an assistant reply. Clicking the lit
+   *  thumb again clears the verdict, so a mis-click is always undoable. The
+   *  update is optimistic and reverts if the server rejects it. */
+  async rateMessage(messageId: string, next: 0 | 1) {
+    if (this.ratingBusy[messageId]) return;
+    const previous = this.ratings[messageId] ?? null;
+    const target: number | null = previous === next ? null : next;
+
+    this.ratings = { ...this.ratings, [messageId]: target };
+    this.ratingBusy = { ...this.ratingBusy, [messageId]: true };
+    try {
+      const resp = await fetch(`/api/chat/messages/${messageId}/rating`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ user_rating: target })
+      });
+      if (!resp.ok) {
+        this.ratings = { ...this.ratings, [messageId]: previous };
+        // Ratings hang off the turn's stats row, which older replies (and any
+        // turn that failed before stats were written) don't have.
+        this.errorMessage =
+          resp.status === 404
+            ? "This reply is too old to rate — it has no recorded stats."
+            : await readErrorMessage(resp, 'Failed to record your rating.');
+      }
+    } catch (err) {
+      this.ratings = { ...this.ratings, [messageId]: previous };
+      this.errorMessage = `Failed to record your rating: ${err instanceof Error ? err.message : String(err)}`;
+    } finally {
+      const { [messageId]: _drop, ...rest } = this.ratingBusy;
+      this.ratingBusy = rest;
     }
   }
 
@@ -437,15 +542,38 @@ export class ConsumerChat {
     this.streamingText = '';
     await this.scrollToBottom();
 
-    // Put the uploads back in the composer when the send fails so the user
-    // doesn't have to re-pick their files.
-    const restoreAttachments = () => {
+    // Put the query and uploads back in the composer when the turn never
+    // reached the model, so the user can retry without retyping or re-picking.
+    // The backend rolls its transaction back on a provider fault, so nothing
+    // was persisted and a resend can't duplicate the turn.
+    const restoreComposer = () => {
       if (sentAttachments.length > 0 && this.attachments.length === 0) {
         this.attachments = sentAttachments;
       }
+      if (!this.composer.trim()) this.composer = query;
+    };
+
+    // The turn is only successful if the server said so. Anything else — a
+    // provider fault, a dropped connection, a stream that just stops — has to
+    // surface as a warning rather than a silently vanishing bubble.
+    let terminalEvent: 'done' | 'error' | null = null;
+
+    // Watchdog: the server's own per-event budget is 120s, so silence past
+    // this means the connection itself died and reader.read() would otherwise
+    // wait forever with the composer stuck disabled.
+    const controller = new AbortController();
+    let idleTimedOut = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const armIdleTimer = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        idleTimedOut = true;
+        controller.abort();
+      }, STREAM_IDLE_TIMEOUT_MS);
     };
 
     try {
+      armIdleTimer();
       const resp = await fetch(`/api/chat/threads/${threadId}/chats/stream`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -456,13 +584,16 @@ export class ConsumerChat {
             mime: a.mime,
             data_b64: a.dataB64
           }))
-        })
+        }),
+        signal: controller.signal
       });
 
       if (!resp.ok || !resp.body) {
-        this.errorMessage = await readErrorMessage(resp, 'Failed to send message.');
+        this.errorMessage = friendlyProviderError(
+          await readErrorMessage(resp, 'Failed to send message.')
+        );
         this.pendingUser = null;
-        restoreAttachments();
+        restoreComposer();
         return;
       }
 
@@ -473,6 +604,7 @@ export class ConsumerChat {
       outer: while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        armIdleTimer();
         buf += decoder.decode(value, { stream: true });
         const parts = buf.split('\n\n');
         buf = parts.pop() ?? '';
@@ -509,23 +641,58 @@ export class ConsumerChat {
             this.streamingText += String(payload.text ?? '');
             await this.scrollToBottom();
           } else if (eventName === 'error') {
-            this.errorMessage = String(payload.detail ?? 'Failed to send message.');
+            terminalEvent = 'error';
+            this.errorMessage = friendlyProviderError(
+              String(payload.detail ?? 'Failed to send message.')
+            );
             break outer;
           } else if (eventName === 'done') {
+            terminalEvent = 'done';
             break outer;
           }
         }
       }
 
+      if (terminalEvent === null) {
+        // The body ended without a done/error event: the worker died or a
+        // proxy cut the stream mid-turn. The answer may still land server-side.
+        this.errorMessage =
+          'The connection to your assistant dropped before it finished. ' +
+          'Any answer it did produce will show up when you reopen this chat.';
+      } else if (terminalEvent === 'error') {
+        // A fault before the model replied — the server rolled the turn back,
+        // so hand the query back for a one-key retry.
+        restoreComposer();
+      }
+
+      // loadMessages/refreshThreads clear errorMessage on entry, which is
+      // right for their own failures but would erase the warning we just set.
+      const turnError = this.errorMessage;
+
+      // Swap, then clear. The optimistic bubbles stay up for the whole reload
+      // round trip, and only come down in the same tick the server copy is
+      // assigned — so the thread never renders a frame that is missing both
+      // the question and the answer. Clearing first made that gap as long as
+      // the query took, which is what blinked on a slow database.
+      await this.loadMessages(threadId, { silent: true });
       this.pendingUser = null;
-      await this.loadMessages(threadId);
+      this.pendingAttachmentNames = [];
+      this.streamingText = '';
+      this.stepIndicators = [];
+      await this.scrollToBottom();
+
       await this.refreshThreads();
-      if (sentAttachments.length > 0) this.onArtifactsChanged?.();
+      if (turnError) this.errorMessage = turnError;
+      if (terminalEvent === 'done' && sentAttachments.length > 0) this.onArtifactsChanged?.();
     } catch (err) {
-      this.errorMessage = `Failed to send message: ${err instanceof Error ? err.message : String(err)}`;
+      this.errorMessage = idleTimedOut
+        ? 'Your assistant stopped responding, so we gave up waiting. ' +
+          'It may still be working — reopen this chat in a moment to check.'
+        : friendlyProviderError(err instanceof Error ? err.message : String(err));
       this.pendingUser = null;
-      restoreAttachments();
+      if (!idleTimedOut) restoreComposer();
     } finally {
+      clearTimeout(idleTimer);
       this.sending = false;
       this.stepIndicators = [];
       this.streamingText = '';
@@ -544,6 +711,7 @@ export class ConsumerChat {
     if (!this.activeWorkspaceId) return;
     this.activeThreadId = null;
     this.messages = [];
+    this.ratings = {};
     this.composer = '';
     this.attachments = [];
     this.attachmentError = null;

@@ -20,3 +20,5 @@
 /data/
 
 /frontend/build/
+*__pycache__*
+*node_modules*

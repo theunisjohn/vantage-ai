@@ -28,87 +28,14 @@ async def lifespan(app: FastAPI):
 
     from sqlalchemy import text
 
+    # Schema provisioning happens at system initialization (db/db_init.sh
+    # applies db/runtime_schema_tables.sql + db/app_schema_tables.sql, which
+    # carry every column, index, policy and role). Boot only backstops the
+    # schemas and any table create_all knows about — it never alters tables.
     async with engine.begin() as conn:
         for schema in ("app", "runtime"):
             await conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
         await conn.run_sync(Base.metadata.create_all)
-        # create_all never alters existing tables — columns added after a
-        # table first shipped need idempotent DDL (same pattern as rag/setup).
-        await conn.execute(text("""
-            DO $$ BEGIN
-                ALTER TABLE app.experiment ADD COLUMN pre_actualize_snapshot json;
-            EXCEPTION WHEN duplicate_column THEN NULL;
-            END $$
-        """))
-        # User lifecycle status superseding the old is_active flag. The
-        # backfill only runs when the column is first added (a duplicate
-        # column aborts the whole block), so re-activated users are never
-        # re-blocked on later boots.
-        await conn.execute(text("""
-            DO $$ BEGIN
-                ALTER TABLE app."user" ADD COLUMN status varchar(16);
-                UPDATE app."user"
-                    SET status = CASE WHEN is_active THEN 'active' ELSE 'blocked' END;
-                ALTER TABLE app."user" ALTER COLUMN status SET DEFAULT 'active';
-                ALTER TABLE app."user" ALTER COLUMN status SET NOT NULL;
-            EXCEPTION WHEN duplicate_column THEN NULL;
-            END $$
-        """))
-        await conn.execute(text("""
-            DO $$ BEGIN
-                ALTER TABLE app."user" ADD COLUMN invite_token_hash varchar(64);
-                ALTER TABLE app."user" ADD COLUMN invite_expires_at timestamptz;
-                ALTER TABLE app."user" ADD COLUMN ui_prefs json;
-            EXCEPTION WHEN duplicate_column THEN NULL;
-            END $$
-        """))
-        await conn.execute(text("""
-            CREATE INDEX IF NOT EXISTS ix_app_user_invite_token_hash
-                ON app."user" (invite_token_hash)
-        """))
-        await conn.execute(text("""
-            DO $$ BEGIN
-                ALTER TABLE app."user" ADD COLUMN reset_token_hash varchar(64);
-                ALTER TABLE app."user" ADD COLUMN reset_expires_at timestamptz;
-            EXCEPTION WHEN duplicate_column THEN NULL;
-            END $$
-        """))
-        await conn.execute(text("""
-            CREATE INDEX IF NOT EXISTS ix_app_user_reset_token_hash
-                ON app."user" (reset_token_hash)
-        """))
-        # Fixed embedding providers can't be deleted via the API. The
-        # normalization after the ADD COLUMN also repairs a hand-added
-        # nullable column (NULLs → false) so the NOT NULL always holds.
-        await conn.execute(text("""
-            DO $$ BEGIN
-                ALTER TABLE app.embedding_provider ADD COLUMN is_fixed boolean;
-            EXCEPTION WHEN duplicate_column THEN NULL;
-            END $$
-        """))
-        await conn.execute(text("""
-            UPDATE app.embedding_provider SET is_fixed = false WHERE is_fixed IS NULL
-        """))
-        await conn.execute(text("""
-            ALTER TABLE app.embedding_provider
-                ALTER COLUMN is_fixed SET DEFAULT false,
-                ALTER COLUMN is_fixed SET NOT NULL
-        """))
-        # Email is the login identifier: enforce case-insensitive uniqueness.
-        # Swallow failures (pre-existing duplicate emails) so boot never
-        # breaks; the app-level 409 checks still apply.
-        await conn.execute(text("""
-            DO $$ BEGIN
-                CREATE UNIQUE INDEX IF NOT EXISTS uq_app_user_email_lower
-                    ON app."user" (lower(email));
-            EXCEPTION WHEN others THEN NULL;
-            END $$
-        """))
-
-    from .rag.setup import ensure_rag_schema
-
-    settings = get_settings()
-    await ensure_rag_schema(engine, vector_dim=settings.rag_vector_dim)
 
     from .core.prompt_library_seed import seed_prompt_library
     await seed_prompt_library(engine)

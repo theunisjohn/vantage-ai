@@ -90,10 +90,13 @@ async def update(
 async def link_workspace(
     prompt_id: uuid.UUID,
     workspace_id: uuid.UUID,
+    prompt_type: str | None = None,
     current_user: dict = Depends(require_minimum_role(2)),
     db: AsyncSession = Depends(get_app_db),
 ):
-    return await link_prompt_to_workspace(db, prompt_id, workspace_id)
+    return await link_prompt_to_workspace(
+        db, prompt_id, workspace_id, prompt_type=prompt_type,
+    )
 
 
 @router.delete("/{prompt_id}", status_code=204)

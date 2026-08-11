@@ -389,22 +389,22 @@
       "key": "local_filesystem",
       "display_label": "Local Filesystem",
       "description": "Ingest local files from a folder path mounted on the backend host.",
-      "required_credentials_fields": [],
-      "optional_credentials_fields": [
+      "required_credentials_fields": [
         {
           "key": "base_path",
           "display_label": "Base Path",
-          "description": "Optional backend-local base path used to scope relative folder paths. Note: this is tied to the docker volume mount /data/ingest in your env file.",
+          "description": "Base path used to scope relative folder paths. Important: this is tied to the docker volume mount /data/ingest which is mapped to LOCAL_INGEST_DIR in your .env file. Change this only of you modified the docker volume name.",
           "default_value": "/data/ingest"
         }
       ],
+      "optional_credentials_fields": [],
       "data_source": {
         "location_config": {
           "fields": [
             {
               "key": "path",
               "display_label": "Path",
-              "description": "Absolute or workspace-relative path to ingest.",
+              "description": "Relative path to ingest. Note: this is relative to base path of the connector. Leading slashes are auto removed.",
               "required": true
             }
           ]

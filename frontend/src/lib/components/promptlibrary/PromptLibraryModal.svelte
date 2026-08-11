@@ -290,17 +290,14 @@
     const entry = selectedEntry;
     try {
       // Library and prompt store are one table now, so "use" links the
-      // existing prompt to the workspace rather than cloning it. We merge the
-      // workspace into the prompt's existing links (PATCH replaces the full
-      // set) so other links aren't clobbered.
-      const nextWorkspaces = Array.from(
-        new Set([...(entry.workspaces ?? []), workspaceId])
+      // existing prompt to the workspace rather than cloning it. Use the
+      // additive link endpoint rather than PATCHing the full workspace list:
+      // it carries the chosen role, and it leaves this prompt's links to other
+      // workspaces (and their roles) untouched.
+      const resp = await fetch(
+        `/api/prompts/${entry.id}/workspaces/${workspaceId}?prompt_type=${role}`,
+        { method: 'POST' }
       );
-      const resp = await fetch(`/api/prompts/${entry.id}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ workspaces: nextWorkspaces })
-      });
       if (!resp.ok) {
         const body = (await resp.json().catch(() => null)) as { detail?: string } | null;
         throw new Error(body?.detail ?? `Failed (${resp.status})`);
