@@ -24,10 +24,24 @@ _CLASSIFICATION_ORDER: list[Classification] = [
 ]
 
 
-def _allowed_classifications(clearance_level: int) -> list[str]:
-    # clearance_level: 1=TOP_SECRET .. 5=UNCLASSIFIED (lower = more clearance).
-    # Map to the max classification rank the caller may read.
-    max_rank = max(0, min(4, 5 - clearance_level))
+def _allowed_classifications(max_classification: str | None) -> list[str]:
+    """Classifications readable by a caller whose ceiling is
+    ``max_classification`` — every level at or below it.
+
+    The ceiling is the caller's **group** classification (the
+    ``max_classification`` claim, max of ``group.classification_level`` across
+    their groups) — the same value that drives the Postgres RLS policies on
+    ``runtime.chunks`` / ``documents``. It is deliberately *not* the role
+    ``clearance_level``: that is an RBAC tier (Admin/ML Engineer/Data
+    Engineer/Consumer) governing which console surfaces and APIs a user may
+    reach, and has no bearing on the sensitivity of data they may read.
+    Unknown/missing values fail closed to UNCLASSIFIED.
+    """
+    level = (max_classification or "").strip().upper()
+    try:
+        max_rank = _CLASSIFICATION_ORDER.index(Classification(level))
+    except ValueError:
+        max_rank = 0
     return [c.value for c in _CLASSIFICATION_ORDER[: max_rank + 1]]
 
 
@@ -89,7 +103,11 @@ def assertion_id_for(head_id: str, predicate: str, tail_id: str, doc_id: uuid.UU
 
 @dataclass
 class AccessContext:
-    clearance_level: int
+    # Highest data classification the caller may read = max
+    # ``group.classification_level`` across their groups. Distinct from the
+    # role ``clearance_level``, which gates console/API surfaces and never
+    # widens data visibility. Defaults to UNCLASSIFIED (fail closed).
+    max_classification: str = Classification.UNCLASSIFIED.value
     is_admin: bool = False
     # Document collections granted to the caller's groups. Every read query
     # filters on these — **no grants means no rows** (there is deliberately
@@ -98,7 +116,7 @@ class AccessContext:
     collection_ids: list[str] = field(default_factory=list)
 
     def allowed_classifications(self) -> list[str]:
-        return _allowed_classifications(self.clearance_level)
+        return _allowed_classifications(self.max_classification)
 
     def granted_collections(self) -> list[str] | None:
         """None = unrestricted (admin surfaces); a list — possibly empty,
@@ -697,7 +715,7 @@ class Neo4jClient:
         """Fetch one tabular-shaped node, governance-filtered.
 
         Returns ``None`` when the node doesn't exist or is hidden by the
-        caller's clearance / workspace membership.
+        caller's classification ceiling / collection grants.
         """
         access = self._require_access(access)
         safe_label = _check_label(label)

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ....core.logger import get_logger
 from ....graph.neo4j_client import AccessContext, get_neo4j_client
-from ....orm.models.documents import AccessLog
+from ....orm.models.documents import AccessLog, Classification
 from ....orm.pydantic.graph import (
     AssertionResponse,
     EntityResponse,
@@ -23,9 +23,13 @@ async def build_access_context(
     db: AsyncSession, current_user: dict[str, Any], *, is_admin: bool = False,
 ) -> AccessContext:
     del db  # workspace lookup no longer needed for graph governance
-    clearance = int(current_user.get("clearance_level", 5))
     return AccessContext(
-        clearance_level=clearance,
+        # Group-derived classification ceiling (cached JWT claim), the same
+        # value the RAG path feeds to the Postgres RLS policies. NOT the role
+        # clearance_level: that is an RBAC tier for console/API surfaces and
+        # must never widen which classifications a caller can read.
+        max_classification=current_user.get("max_classification")
+        or Classification.UNCLASSIFIED.value,
         is_admin=is_admin,
         # Collections granted via the caller's groups (cached JWT claim).
         # Graph nodes carry collection_id, and every read filters on this
