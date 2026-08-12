@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import get_settings
 from .core.database import engine
+from .core.logger import get_logger
 from .orm.models.base import Base
 from .routers.v1.admin import router as admin_router
 from .routers.v1.auth import router as auth_router
@@ -20,6 +21,8 @@ from .routers.v1.prompt import router as prompt_router
 from .routers.v1.public_api import router as public_api_router
 from .routers.v1.system import router as system_router
 from .routers.v1.workspace import router as workspace_router
+
+logger = get_logger("APP/MAIN")
 
 
 @asynccontextmanager
@@ -53,6 +56,26 @@ async def lifespan(app: FastAPI):
     from .core.alerts import start_alert_monitor, stop_alert_monitor
 
     start_alert_monitor()
+
+    # Prefect deployments store the flow source directory as an absolute host
+    # path, so a moved or renamed checkout leaves every scheduled run crashing
+    # on a stale path. Repoint them at this process's own location on boot.
+    # Best-effort: the Prefect API may not be up yet, and the app must still
+    # boot without it.
+    from .routers.v1.prefect.service import reconcile_deployment_working_dirs
+
+    try:
+        repointed = await reconcile_deployment_working_dirs()
+        if repointed:
+            logger.log(
+                f"Repointed {repointed} Prefect deployment(s) to the current flow source path",
+                level="info",
+            )
+    except Exception as exc:  # noqa: BLE001 - boot must not depend on Prefect
+        logger.log(
+            f"Skipped Prefect deployment path reconciliation: {exc}",
+            level="warning",
+        )
 
     yield
 

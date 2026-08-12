@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ....core.config import get_settings
+from ....core.logger import get_logger
 from ....orm.models.documents import AppLog, Document, IngestionLog
 from ....orm.models.llm import EmbeddingProvider
 from ....orm.models.prefect import PrefectFlowSpec
@@ -26,6 +27,8 @@ from ....orm.pydantic.prefect import (
     UpdatePrefectDeploymentRequest,
     UpdatePrefectFlowRequest,
 )
+
+logger = get_logger("PREFECT/SERVICE")
 
 PREFECT_FILTER_LIMIT_MAX = 200
 
@@ -503,6 +506,19 @@ async def create_prefect_deployment(
     parameters = {**_flow_parameters_from_spec(spec), **body.parameters}
     schedules = _build_schedule_payload(body.schedule)
 
+    # LOAD-BEARING: `path` and job_variables["working_dir"] must be the same
+    # directory. The process worker runs the flow with cwd=working_dir (falling
+    # back to a fresh temp dir when unset), and load_flow_from_flow_run then
+    # copies `path` into that cwd before importing the entrypoint. Equal paths
+    # hit LocalFileSystem.get_directory's from_path == local_path short-circuit,
+    # so nothing is copied. Break the equality and you get one of: a multi-GB
+    # copytree of the backend dir (.venv included) on every run, or — if you
+    # "simplify" by dropping `path` — a crash on '<working_dir>/None', because
+    # the loader runs str(None).replace(...) unconditionally.
+    source_path = body.path or get_settings().prefect_flow_source_path
+    job_variables = {**(body.job_variables or {})}
+    job_variables.setdefault("working_dir", source_path)
+
     payload: dict[str, Any] = {
         "name": body.name,
         "flow_id": str(body.flow_id),
@@ -510,10 +526,10 @@ async def create_prefect_deployment(
         "paused": body.paused,
         "tags": body.tags,
         "parameters": parameters,
-        "job_variables": body.job_variables,
+        "job_variables": job_variables,
         "work_pool_name": body.work_pool_name,
         "work_queue_name": body.work_queue_name,
-        "path": body.path or get_settings().prefect_flow_source_path,
+        "path": source_path,
         "entrypoint": body.entrypoint or get_settings().prefect_flow_entrypoint,
         "version": body.version,
         "parameter_openapi_schema": _parameter_openapi_schema(),
@@ -573,8 +589,29 @@ async def update_prefect_deployment(
         payload["work_pool_name"] = body.work_pool_name
     if body.work_queue_name is not None:
         payload["work_queue_name"] = body.work_queue_name
-    if body.job_variables is not None:
-        payload["job_variables"] = body.job_variables
+    # LOAD-BEARING, same invariant as create_prefect_deployment: `path` and
+    # job_variables["working_dir"] must stay equal or the flow-code copy stops
+    # being a no-op. Two ways a PATCH breaks it, both handled here:
+    #   1. Prefect replaces job_variables WHOLESALE, so a partial update that
+    #      sends the key without working_dir silently drops it.
+    #   2. Changing `path` alone leaves the stored working_dir pointing at the
+    #      old directory.
+    # So whenever either key moves, re-send both — honouring a working_dir the
+    # caller pinned explicitly.
+    current_job_variables = current.get("job_variables") or {}
+    if body.job_variables is not None or body.path is not None:
+        merged = (
+            {**body.job_variables}
+            if body.job_variables is not None
+            else {**current_job_variables}
+        )
+        if body.job_variables is None or "working_dir" not in body.job_variables:
+            merged["working_dir"] = (
+                body.path
+                if body.path is not None
+                else current.get("path") or get_settings().prefect_flow_source_path
+            )
+        payload["job_variables"] = merged
     if body.path is not None:
         payload["path"] = body.path
     if body.entrypoint is not None:
@@ -595,6 +632,77 @@ async def update_prefect_deployment(
 
     deployment = await _prefect_request("GET", f"/deployments/{deployment_id}")
     return _deployment_response(deployment, flow_names)
+
+
+async def reconcile_deployment_working_dirs() -> int:
+    """Repoint deployments at the flow source directory of the running process.
+
+    `path` and job_variables["working_dir"] are absolute host paths frozen into
+    each deployment record when it was created, so renaming or moving the
+    checkout leaves every deployment pointing at a directory that no longer
+    holds the flow code — and every scheduled run then crashes with a
+    FileNotFoundError that blames the flow file rather than the deployment.
+
+    Called best-effort from the app lifespan so a moved checkout self-heals on
+    the next restart. Returns the number of deployments repointed.
+    """
+    settings = get_settings()
+    source_path = settings.prefect_flow_source_path
+    entrypoint = settings.prefect_flow_entrypoint
+
+    # Paged: the filter endpoint caps a single response, and a deployment that
+    # fell off the end would keep crashing with no indication why.
+    deployments: list[dict[str, Any]] = []
+    offset = 0
+    while True:
+        page = await _prefect_request(
+            "POST",
+            "/deployments/filter",
+            json_body={
+                "limit": PREFECT_FILTER_LIMIT_MAX,
+                "offset": offset,
+                "sort": "NAME_ASC",
+            },
+        )
+        deployments.extend(page)
+        if len(page) < PREFECT_FILTER_LIMIT_MAX:
+            break
+        offset += PREFECT_FILTER_LIMIT_MAX
+
+    repointed = 0
+    for deployment in deployments:
+        # Only touch deployments this app owns. Anything with a different
+        # entrypoint belongs to another codebase (or another runtime layout)
+        # and its paths are none of our business.
+        if deployment.get("entrypoint") != entrypoint:
+            continue
+
+        job_variables = deployment.get("job_variables") or {}
+        current_path = deployment.get("path")
+        current_working_dir = job_variables.get("working_dir")
+        if current_path == source_path and current_working_dir == source_path:
+            continue
+
+        # Both keys go out together — job_variables is replaced wholesale by
+        # the PATCH, and the two values must end up equal (see
+        # create_prefect_deployment for why).
+        await _prefect_request(
+            "PATCH",
+            f"/deployments/{deployment['id']}",
+            json_body={
+                "path": source_path,
+                "job_variables": {**job_variables, "working_dir": source_path},
+            },
+        )
+        logger.log(
+            f"Repointed Prefect deployment {deployment.get('name')!r} "
+            f"({deployment['id']}): path {current_path!r} -> {source_path!r}, "
+            f"working_dir {current_working_dir!r} -> {source_path!r}",
+            level="info",
+        )
+        repointed += 1
+
+    return repointed
 
 
 async def delete_prefect_deployment(
