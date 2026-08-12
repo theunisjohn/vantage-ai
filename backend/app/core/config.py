@@ -98,7 +98,14 @@ class Settings(BaseModel):
     prefect_api_url: str
     prefect_api_version: str | None
     prefect_api_timeout_seconds: int
+    # Absolute path to the directory the flow code runs out of (the backend
+    # dir). Supplies BOTH `path` and `job_variables["working_dir"]` on every
+    # deployment — the process worker cds into working_dir and Prefect copies
+    # `path` into the cwd, so keeping them equal makes that copy a no-op.
+    # Derived in get_settings(), not configurable; see the note there.
     prefect_flow_source_path: str
+    # Entrypoint as "<file>:<callable>", resolved relative to
+    # prefect_flow_source_path (e.g. prefect_flows/http_ingest.py:the_flow).
     prefect_flow_entrypoint: str
     ingestion_api_base_url: str
 
@@ -225,12 +232,19 @@ def get_settings() -> Settings:
     vault_secrets = _load_vault_secrets()
     return Settings.model_validate(
         {
-            # Derived from the repo layout; overridable by any config source.
-            "prefect_flow_source_path": str(_backend_dir()),
             **file_settings,
             **env_settings,
             **process_env,
             **vault_secrets,
+            # Always derived from this file's location, never configured: it is
+            # written into both `path` and `job_variables["working_dir"]` on
+            # every deployment, and those two must equal the directory the
+            # worker actually runs out of (see create_prefect_deployment). A
+            # configured value would freeze at whatever the checkout was called
+            # when it was written and every flow run would crash after a move
+            # or rename. The running process is the authority, so this
+            # deliberately overrides any config source.
+            "prefect_flow_source_path": str(_backend_dir()),
             "secrets_vault_filepath": _secrets_vault_filepath(),
             "secrets_vault_master_key_filepath": _secrets_vault_master_key_filepath(),
         }
