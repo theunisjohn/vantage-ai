@@ -11,6 +11,15 @@ They are built in that order, and each step is short once the one before it is d
 
 The one rule worth carrying into all of it: what an agent can retrieve is decided by the pipeline kind you indexed with and the retriever you wired, and what any given person sees is narrowed further by their clearance and collection grants.
 
+## Ingest Data
+<video src="docs/html/media/Ingest-Data.mp4" controls width="800"></video>
+
+## Setup Agent
+<video src="docs/html/media/Setup-Agent.mp4" controls width="800"></video>
+
+## User Mode
+<video src="docs/html/media/User-Mode.mp4" controls width="800"></video>
+
 ## Getting started - prepped image
 
 ### bash
